@@ -1,0 +1,21 @@
+# Piano practice
+
+A MIDI piano trainer in one web page. Open a MIDI file, connect a MIDI keyboard, and play.
+
+**Use it: <https://open-hobby.github.io/piano-practice/>** Click **Connect piano** and allow MIDI access. Works in Chrome, Edge and Firefox-based browsers. Your MIDI files stay in your browser.
+
+- Falling notes above a keyboard set to the size of your own (25 to 88 keys, or any custom range)
+- **Wait for me** stops the song until you play the right notes
+- **Show hands** shows virtual hands with suggested fingering
+- **Show sheet** shows the written music above the falling notes
+- Practise both hands or one, at 25% to 150% speed
+
+| Key | Does |
+| --- | --- |
+| Space | Play or pause |
+| Up / Down | Scroll forward / back (hold to keep going) |
+| Right / Left | Next / previous note |
+
+To use it offline, download `index.html` and open it in Chrome or Edge. Firefox-based browsers block MIDI for pages opened as a file.
+
+Sheet music is drawn by [VexFlow](https://github.com/0xfe/vexflow) (MIT licence, included in the page).
