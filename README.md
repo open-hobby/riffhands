@@ -12,7 +12,8 @@ A MIDI piano trainer in one web page. Open a MIDI file, connect a MIDI keyboard,
 
 | Key | Does |
 | --- | --- |
-| Space | Play or pause |
+| Space | Play or pause, wherever you are on the page |
+| Enter | Use the selected button or setting |
 | Up / Down | Scroll forward / back (hold to keep going) |
 | Right / Left | Next / previous note |
 

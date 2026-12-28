@@ -944,6 +944,20 @@ $('openSettings').onclick = () => showSettings($('settings').hidden);
 $('closeSettings').onclick = () => showSettings(false);
 $('noticeClose').onclick = hideNotice;
 document.addEventListener('click', e => { if (e.detail > 0 && e.target.closest('button')) e.target.closest('button').blur(); });
+// Space always plays or pauses, whatever has focus. Enter operates the focused control instead,
+// including checkboxes and menus, which browsers normally leave to Space.
+const plain = e => !e.ctrlKey && !e.metaKey && !e.altKey;
+addEventListener('keydown', e => {
+  if (!plain(e)) return;
+  if (e.code === 'Space') {
+    e.preventDefault(); e.stopPropagation();
+    if (!e.repeat) $('play').onclick();
+  } else if (e.key === 'Enter' && !e.repeat) {
+    if (e.target.matches('input[type=checkbox]')) { e.preventDefault(); e.target.click(); }
+    else if (e.target.matches('select') && e.target.showPicker) { e.preventDefault(); try { e.target.showPicker(); } catch {} }
+  }
+}, true);
+addEventListener('keyup', e => { if (e.code === 'Space' && plain(e)) e.preventDefault(); }, true);   // Firefox presses buttons on release
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('settings').hidden) return showSettings(false);
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
@@ -955,8 +969,7 @@ document.addEventListener('keydown', e => {
     return;
   }
   if (e.target.closest('input,select,button') || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) $('play').onclick(); }
-  else if (e.key === 'ArrowRight') jumpStep(1);
+  if (e.key === 'ArrowRight') jumpStep(1);
   else if (e.key === 'ArrowLeft') jumpStep(-1);
 });
 document.addEventListener('keyup', e => { if (e.key === (scrollDir > 0 ? 'ArrowUp' : 'ArrowDown')) scrollDir = 0; });
