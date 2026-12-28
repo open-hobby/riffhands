@@ -81,6 +81,8 @@ body.drop #stage::after { content: "Drop the MIDI file here"; position: absolute
   <select id="demo" aria-label="Load an exercise or a song">
     <option value="">Exercises</option>
     <optgroup label="Two hands together, easiest first" id="exercises"></optgroup>
+    <optgroup label="Blues" id="blues"></optgroup>
+    <optgroup label="Jazz" id="jazz"></optgroup>
     <optgroup label="More"><option value="scale">C major scale</option><option value="ode">Ode to Joy</option></optgroup>
   </select>
   <button id="connect">Connect piano</button>
@@ -627,7 +629,7 @@ const Core = (() => {
   /* Turns notes into measures of written notes: [{...measure, sf, staves: {R: [voice], L: [voice]}}].
      A voice is a list of {p, len, dur, pitches, rest, from, to, trip, refs}. */
   function notate(notes, measures) {
-    const sfAll = measures.every(m => !m.sf) ? guessKey(notes) : null;
+    const sfAll = measures.every(m => !m.sf && !m.sure) ? guessKey(notes) : null;
     const out = measures.map(m => ({ ...m, sf: sfAll === null ? m.sf : sfAll, size: Math.max(3, Math.round(m.len * UNIT)), staves: { R: [], L: [] } }));
     let start = 0;
     for (const m of out) { m.start = start; start += m.size; }
@@ -898,8 +900,12 @@ function rebuild(keepTime = true) {
     if (o && o.end > n.t - 0.12) { o.cut = true; o.show = Math.min(o.end, n.t); }
     before.set(n.pitch, n);
   }
-  chords = Core.findChords(notes.filter(n => n.hand === 'R' || n.hand === 'L'), song.measures);
-  duration = notes.reduce((m, n) => Math.max(m, n.end), 0);
+  const mine = notes.filter(n => n.hand === 'R' || n.hand === 'L');
+  chords = !song.named || octave && !song.jam ? Core.findChords(mine, song.measures) : song.named.map(c => {
+    const ps = mine.filter(n => n.t > c.t - 0.03 && n.t < c.end - 0.03).map(n => n.pitch);
+    return { ...c, low: ps.length ? Math.min(...ps) : 66, high: ps.length ? Math.max(...ps) : 66 };
+  });
+  duration = song.jam ? song.length : notes.reduce((m, n) => Math.max(m, n.end), 0);
   steps = Core.makeSteps(notes.filter(practised));
   seek(keepTime ? time : startTime());
   buildSheet();
@@ -971,24 +977,91 @@ const EXERCISES = [
   ['Scales apart', 'Start on both thumbs and move outwards, then back. Both thumbs pass under at the same moment.',
     '60 62 64 65 67 69 71 72 71 69 67 65 64 62 60:2', '48 47 45 43 41 40 38 36 38 40 41 43 45 47 48:2'],
 ];
-EXERCISES.forEach(([name], i) => $('exercises').append(new Option(`${i + 1}. ${name}`, 'x' + i)));
+/* Blues and jazz in C, with swung eighth notes (written straight, as in jazz books). `form` names the chords;
+   the hands are either written out or built from one pattern per chord. A jam has no notes to follow: the
+   computer plays R and L round and round, and the keys that fit are marked. */
+const each = (form, f) => form.split(' ').map(c => { const [n, l] = c.split(':'); return f[n].replace(/%/g, l || 4); }).join(' ');
+const BLUES = 'C7 C7 C7 C7 F7 F7 C7 C7 G7 F7 C7 G7', WALK = `36 40 43 45 46 45 43 40 36 40 43 45 46 45 43 42 41 45 48 50 51 50 48 47
+  48 46 43 40 36 40 41 42 43 47 45 43 41 45 41 38 36 40 43 40 43 41 40 38`;
+const TWO = 'Dm7 G7 Cmaj7 Cmaj7', TURN = 'Dm7 G7 Cmaj7 A7', JAZZBLUES = 'C7 F7 C7 C7 F7 F♯dim7 C7 A7 Dm7 G7 C7:2 A7:2 Dm7:2 G7:2';
+const stab = v => `- ${v} - ${v}`, charleston = v => `${v}:1.5 ${v}:.5 -:2`;
+const all = (o, f) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, f(v)]));
+const BV = { C7: '58+60+64', F7: '57+60+63', G7: '59+62+65' }, JV = { Dm7: '53+60', G7: '53+59', Cmaj7: '52+59', A7: '55+61' };
+const JWALK = '38 41 45 44 43 47 50 47 48 47 43 46 45 43 40 39';
+const BLUES_SCALE = [0, 3, 5, 6, 7, 10], MAJOR = [0, 2, 4, 5, 7, 9, 11];
+const JAMS = [
+  { group: 'blues', name: '12-bar blues: the chords', bpm: 100, form: BLUES + ' C7',
+    tip: 'Almost every blues uses these 12 bars: four of C7, two of F7, two of C7, then G7, F7, C7, G7. Learn the order by heart. The last chord is the ending.',
+    R: each(BLUES, all(BV, v => `${v}:2 ${v}:2`)) + ' 58+60+64:4', L: each(BLUES + ' C7', { C7: '48:4', F7: '41:4', G7: '43:4' }) },
+  { group: 'blues', name: 'Shuffle left hand', bpm: 90, form: BLUES + ' C7',
+    tip: 'The classic blues engine. Long-short, long-short: let the quick notes swing. Start with Practise set to Left hand.',
+    R: each(BLUES + ' C7', all(BV, v => v + ':4')),
+    L: each(BLUES, all({ C7: [48, 55, 57], F7: [41, 48, 50], G7: [43, 50, 52] }, ([a, b, c]) => `${a}+${b}:.5 ${a}+${b}:.5 ${a}+${c}:.5 ${a}+${c}:.5 `.repeat(2).trim())) + ' 48+55:4' },
+  { group: 'blues', name: 'Blues scale', bpm: 90, twice: true, form: 'C7 C7 C7 C7 C7 C7',
+    tip: 'C, E♭, F, F♯, G, B♭. These six notes work over the whole 12-bar blues. Slowly first, then twice as fast with swing.',
+    R: '60 63 65 66 67 70 72:2 72 70 67 66 65 63 60:2 60:.5 63:.5 65:.5 66:.5 67:.5 70:.5 72 72:.5 70:.5 67:.5 66:.5 65:.5 63:.5 60', L: Array(6).fill('48+58:4').join(' ') },
+  { group: 'blues', name: 'Licks with answers', bpm: 90, form: BLUES + ' C7',
+    tip: 'Play a short phrase, then leave a gap. When you know it, fill the gaps with your own answer from the blues scale.',
+    R: `67:.5 70:.5 67:.5 65:.5 63:.5 60:1.5 -:4 63:.5 64:.5 67:.5 60:2.5 -:4 67:.5 70:.5 67:.5 65:.5 63:.5 60:1.5 -:4 63:.5 64:.5 67:.5 60:2.5 -:4
+      65:.5 66:.5 67:.5 70:.5 67:2 65:.5 63:.5 60:.5 63:.5 60:2 72:.5 70:.5 67:.5 66:.5 65:.5 63:.5 60 -:4 60:4`,
+    L: each(BLUES + ' C7', { C7: '48+58:4', F7: '41+51:4', G7: '43+53:4' }) },
+  { group: 'blues', name: 'Walking bass', bpm: 90, form: BLUES + ' C7',
+    tip: 'The left hand walks, one note on every beat. The right hand plays short chords on beats 2 and 4.',
+    R: each(BLUES, all(BV, stab)) + ' 58+60+64:4', L: WALK + ' 36:4' },
+  { group: 'blues', name: 'Jam: 12-bar blues', bpm: 100, form: BLUES, jam: BLUES_SCALE,
+    tip: 'Now make up your own. The computer plays the band and repeats until you stop. Play any marked keys; the bright ones belong to the chord of the moment.',
+    R: each(BLUES, all(BV, charleston)), L: WALK },
+  { group: 'jazz', name: 'The 2-5-1', bpm: 100, twice: true, form: TWO,
+    tip: 'Dm7, G7, Cmaj7: the most common chords in jazz. The left hand has the root, the right hand only the two notes that give the chord its colour.',
+    R: each(TWO, all(JV, v => v + ':4')), L: '50:4 43:4 48:4 48:4' },
+  { group: 'jazz', name: 'Charleston rhythm', bpm: 100, twice: true, form: 'Dm9 G13 Cmaj9 Cmaj9',
+    tip: 'The basic jazz rhythm: a chord on beat 1 and another just before beat 3. These are fuller versions of the same 2-5-1 chords.',
+    R: ['53+57+60+64', '53+57+59+64', '52+55+59+62', '52+55+59+62'].map(charleston).join(' '), L: '38:4 43:4 36:4 36:4' },
+  { group: 'jazz', name: 'Walking 2-5-1', bpm: 90, twice: true, form: TURN,
+    tip: 'A walking bass with chords on 2 and 4. The A7 at the end leads back to the start, so you can go round for ever.',
+    R: each(TURN, all(JV, stab)), L: JWALK },
+  { group: 'jazz', name: 'Swing line', bpm: 80, twice: true, form: TWO,
+    tip: 'A typical jazz phrase over 2-5-1. Swing the quick notes and listen for how it lands on Cmaj7.',
+    R: '62:.5 64:.5 65:.5 67:.5 69:.5 65:.5 69:.5 72:.5 71:.5 69:.5 67:.5 65:.5 68:.5 65:.5 62:.5 59:.5 60:.5 64:.5 67:.5 71:.5 69:2 67:4', L: '38+48:4 43+53:4 36+47:4 36+47:4' },
+  { group: 'jazz', name: 'Jazz blues', bpm: 90, form: JAZZBLUES + ' C7',
+    tip: 'The 12-bar blues the way jazz players do it, with a 2-5-1 near the end. The final chord is the ending.',
+    R: '58+64:4 57+63:4 58+64:4 58+64:4 57+63:4 57+63:4 58+64:4 55+61:4 53+60:4 53+59:4 52+58:2 55+61:2 53+60:2 53+59:2 52+58:4',
+    L: '48:4 41:4 48:4 48:4 41:4 42:4 43:4 45:4 50:4 43:4 48:2 45:2 50:2 43:2 48:4' },
+  { group: 'jazz', name: 'Jam: 2-5-1 in C', bpm: 100, twice: true, form: TWO, jam: MAJOR,
+    tip: 'Improvise with the white keys while the computer plays the band. Aim for a bright key each time the chord changes.',
+    R: each(TWO, all(JV, charleston)), L: '38 41 45 44 43 47 50 47 48 47 45 43 40 43 40 37' },
+];
+for (const j of JAMS) EXERCISES.push(Object.assign([j.name, j.tip, j.R, j.L], j));
+EXERCISES.forEach((ex, i) => {
+  const box = $(ex.group || 'exercises');
+  box.append(new Option(`${box.children.length + 1}. ${ex[0]}`, 'x' + i));
+});
+const PITCH = { C: 0, D: 2, F: 5, 'F♯': 6, G: 7, A: 9 }, TONES = { 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11] };
+const chordNow = () => song.named && song.named.find(c => time < c.end);
 
 function demo(kind) {
   const ex = kind[0] === 'x' && EXERCISES[+kind.slice(1)];
-  const parts = { R: [], L: [] }, beat = ex ? 0.75 : 0.55;
+  const parts = { R: [], L: [] }, jazz = ex && ex.group, beat = jazz ? 60 / ex.bpm : ex ? 0.75 : 0.55;
+  // Swing: the second half of each beat comes late, at two thirds.
+  const at = b => { const i = Math.floor(b + 1e-9), f = b - i; return (i + (!jazz ? f : f <= 0.5 ? f * 4 / 3 : 2 / 3 + (f - 0.5) * 2 / 3)) * beat; };
   const line = (hand, txt, start = 0) => {
     let b = start;
     for (const w of txt.trim().split(/\s+/)) {
       const [ps, len] = w.split(':'), l = +(len || 1);
-      if (ps !== '-') for (const p of ps.split('+')) parts[hand].push({ pitch: +p, vel: 0.65, t: b * beat, end: (b + l * 0.92) * beat, b, be: b + l, want: ex && ex[0] !== 'Scales apart' ? POSITION[hand][p] : 0 });
+      if (ps !== '-') for (const p of ps.split('+')) parts[hand].push({ pitch: +p, vel: ex && ex.jam ? 0.45 : 0.65, t: at(b), end: at(b) + (at(b + l) - at(b)) * 0.92, b, be: b + l, want: ex && !jazz && ex[0] !== 'Scales apart' ? POSITION[hand][p] : 0 });
       b += l;
     }
     return b;
   };
-  let beats;
+  let beats, named = null;
   if (ex) {
-    beats = line('R', ex[2] + ' ' + ex[2]);
-    line('L', ex[3] + ' ' + ex[3]);
+    const go = txt => jazz && !ex.twice ? txt : txt + ' ' + txt;
+    beats = line('R', go(ex[2]));
+    line('L', go(ex[3]));
+    if (jazz) {
+      let b = 0;
+      named = go(ex.form).split(' ').map(c => { const [name, l] = c.split(':'), t = b * beat; b += +(l || 4); const [, root, kind] = name.match(/^([A-G]♯?)(.*)$/); return { name, t, end: b * beat, tones: new Set((TONES[kind] || []).map(x => (x + PITCH[root]) % 12)) }; });
+    }
   } else if (kind === 'scale') {
     const up = [0,2,4,5,7,9,11,12,14,16,17,19,21,23,24], all = up.concat(up.slice(0, -1).reverse());
     beats = line('R', all.map(p => p + 60).join(' '));
@@ -1001,8 +1074,9 @@ function demo(kind) {
     line('L', `${l1} ${half} ${l1} ${end} 43+47:4 43+47:2 48+52:2 43+47:2 48+52:2 45+48:2 43:2 ${l1} ${end}`);
   }
   const measures = [];
-  for (let b = 0; b < beats; b += 4) measures.push({ t: b * beat, b, len: 4, num: 4, den: 4, sf: 0 });
-  loadSong({ bars: measures.map(m => m.t), measures, parts: ['R', 'L'].map(h => ({ id: h, name: h === 'R' ? 'Right hand' : 'Left hand', ch: 0, role: h, notes: parts[h] })) }, ex ? ex[0] : kind === 'scale' ? 'C major scale' : 'Ode to Joy');
+  for (let b = 0; b < beats; b += 4) measures.push({ t: b * beat, b, len: 4, num: 4, den: 4, sf: 0, sure: true });
+  const jam = ex && ex.jam;
+  loadSong({ bars: measures.map(m => m.t), measures, named, jam, length: beats * beat, parts: ['R', 'L'].map(h => ({ id: h, name: jam ? (h === 'R' ? 'Band: chords' : 'Band: bass') : h === 'R' ? 'Right hand' : 'Left hand', ch: 0, role: jam ? 'backing' : h, notes: parts[h] })) }, ex ? ex[0] : kind === 'scale' ? 'C major scale' : 'Ode to Joy');
   if (ex && $('notice').hidden) {
     const i = EXERCISES.indexOf(ex) + 1, next = EXERCISES[i];
     notice(ex[1], next && { label: `Next: ${next[0]}`, run: () => demo('x' + i) });
@@ -1071,6 +1145,7 @@ function update(dt) {
     const n = notes[soundIdx++];
     if (!(cfg.wait && practised(n))) startVoice(n.pitch, n.vel, (n.end - n.t) / speed);
   }
+  if (song.jam && time >= duration) { time -= duration; soundIdx = 0; catchUp = time; return; }   // round again
   if (time >= duration && !waiting) { time = duration; playing = false; $('play').textContent = 'Play again'; }
 }
 const heldByPiano = new Set();
@@ -1079,7 +1154,8 @@ function noteOn(pitch, vel, fromMidi) {
   let result = 'plain';
   if (fromMidi) heldByPiano.add(pitch); else heldByPiano.delete(pitch);
   const regained = playing && cfg.wait ? lost().filter(n => n.pitch === pitch) : [];
-  if (regained.length) { for (const n of regained) n.up = 0; result = 'good'; }
+  if (song.jam) { const c = chordNow(); if (playing && c && c.tones.has(pitch % 12)) result = 'good'; }
+  else if (regained.length) { for (const n of regained) n.up = 0; result = 'good'; }
   else if (playing && cfg.wait) {
     const step = steps[stepIdx];
     if (step && step.t - Math.max(time, catchUp) < 0.6) {
@@ -1115,7 +1191,8 @@ function noteOff(pitch) {
 }
 function jumpStep(dir) {
   const eps = 0.02;
-  const s = dir > 0 ? steps.find(s => s.t > time + eps) : [...steps].reverse().find(s => s.t < time - eps);
+  const stops = song.jam ? song.measures : steps;
+  const s = dir > 0 ? stops.find(s => s.t > time + eps) : [...stops].reverse().find(s => s.t < time - eps);
   seek(s ? s.t : dir > 0 ? duration : startTime());
 }
 
@@ -1672,6 +1749,7 @@ function draw(now) {
 
   const dropped = playing ? lost() : [];
   for (const n of dropped) lit.set(n.pitch, n);
+  const jam = song && song.jam, tones = jam ? (chordNow() || song.named[0]).tones : null;
   const pulse = waiting || dropped.length ? 0.7 + 0.3 * Math.sin(now / 180) : 1;
   for (const black of [false, true]) for (const k of keys) {
     if (k.b !== black) continue;
@@ -1690,6 +1768,12 @@ function draw(now) {
       ctx.font = `600 ${Math.max(9, Math.min(14, w * 0.42))}px system-ui, sans-serif`;
       ctx.fillText(noteName(k.p), k.cx, keyTop + keyH - 6);
     }
+    if (jam && inRange(k.p) && jam.concat([...tones]).includes(k.p % 12)) {   // keys that fit; the chord's own are bright
+      const hot = tones.has(k.p % 12), y = keyTop + k.h - (k.b ? k.w * 0.7 : k.w * 0.5 + 18);
+      ctx.beginPath(); ctx.arc(k.cx, y, k.w * (hot ? 0.34 : 0.22), 0, 7);
+      ctx.fillStyle = hot ? COLOR.R : k.b ? '#a08f78' : '#8d7f6c'; ctx.fill();
+      if (hot) { ctx.lineWidth = 1.5; ctx.strokeStyle = '#14110f'; ctx.stroke(); }
+    }
   }
   ctx.fillStyle = '#8e2430'; ctx.fillRect(x0, keyTop - 4, right - x0, 4);        // the felt strip
   if (cfg.hands) drawHands();
@@ -1703,6 +1787,10 @@ function describe() {
   if (waiting && step) {
     const todo = [...new Map(step.notes.filter(n => !n.hit).map(n => [n.pitch, n])).values()].sort((a, b) => a.pitch - b.pitch);
     return 'Play ' + todo.map(n => noteName(n.pitch) + (held.has(n.pitch) ? ' again' : '') + (cfg.hands && n.finger ? ` (${n.hand === 'R' ? 'right' : 'left'} ${n.finger})` : '')).join(' + ');
+  }
+  if (song.jam) {
+    const c = chordNow(), i = song.named.indexOf(c), next = song.named.slice(i + 1).concat(song.named).find(x => x.name !== (c && c.name));
+    return playing && c ? `Now ${c.name}, next ${next.name}` : 'Press Play and improvise with the marked keys.';
   }
   if (cfg.practice !== 'both' && !steps.length && time < duration - 0.01) return `The ${cfg.practice === 'R' ? 'right' : 'left'} hand has nothing to play here. Choose its instrument in Settings.`;
   if (playing) return '';
@@ -1733,7 +1821,7 @@ let sheet = null;
 function buildSheet() {
   sheet = null;
   $('strip').replaceChildren(); $('sheetHead').replaceChildren();
-  const ok = cfg.sheet && VF && song && song.measures.length;
+  const ok = cfg.sheet && VF && song && song.measures.length && !song.jam;
   $('sheet').hidden = !ok;
   if (!ok) return;
   const written = notes.filter(n => n.hand === 'R' || n.hand === 'L'), bars = Core.notate(written, song.measures);
