@@ -12,6 +12,12 @@ A MIDI piano trainer in one web page. Open a MIDI file, connect a MIDI keyboard,
 - **Blues and jazz**: 12-bar blues, shuffle, walking bass, licks, 2-5-1 and jazz blues, plus two **jams** where the computer plays the band and the keys that fit are marked
 - Practise both hands or one, at 25% to 150% speed
 
+## Bass guitar
+
+Choose **Bass guitar** under **Instrument** to see a four-string fretboard (E A D G) instead of the keyboard. The bass part of a MIDI file is picked for you, and each note gets a string, a fret and a finger. The column a note falls in is its fret; its colour and letter are the string. **Show sheet** shows bass clef with tab. There are bass exercises, and the blues and jazz jams work on bass too.
+
+## Controls
+
 | Key or mouse | Does |
 | --- | --- |
 | Space | Play or pause, wherever you are on the page |
@@ -26,3 +32,5 @@ To use it offline, download `index.html` and open it in Chrome or Edge. Firefox-
 Sheet music is drawn by [VexFlow](https://github.com/0xfe/vexflow) (MIT licence, included in the page).
 
 Piano sound: [Salamander Grand Piano](https://archive.org/details/SalamanderGrandPianoV3) by Alexander Holm ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), a selection of notes as MP3.
+
+Bass sound: [Bass Guitar YR](https://freepats.zenvoid.org/ElectricGuitar/clean-electric-bass.html) by Andrea Biasior for FreePats (public domain, CC0).
