@@ -6,7 +6,7 @@ A MIDI piano trainer in one web page. Open a MIDI file, connect a MIDI keyboard,
 
 - Falling notes above a keyboard set to the size of your own (25 to 88 keys, or any custom range)
 - **Wait for me** stops the song until you play the right notes
-- **Show hands** shows virtual hands with suggested fingering
+- Virtual hands with suggested fingering, on by default (**Show hands**, also in Settings)
 - **Show sheet** shows the written music above the falling notes
 - Practise both hands or one, at 25% to 150% speed
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Piano practice</title>
+<title>Piano Practice</title>
 <style>
 :root {
   --lacquer: #14110f; --panel: #1f1a17; --line: #3a322c;
@@ -136,6 +136,7 @@ body.drop #stage::after { content: "Drop the MIDI file here"; position: absolute
     <label class="row"><span>Volume</span><input id="volume" type="range" min="0" max="1" step="0.01"></label>
     <label class="row"><span>Play sound for keys I press</span><input id="mySound" type="checkbox"></label>
     <p class="hint">Turn this off if your piano makes its own sound.</p>
+    <label class="row"><span>Show hands and finger numbers</span><input id="showHands" type="checkbox"></label>
     <label class="row"><span>Chord names on the falling notes</span><input id="chords" type="checkbox"></label>
     <label class="row"><span>Note names on all white keys</span><input id="names" type="checkbox"></label>
   </aside>
@@ -341,7 +342,13 @@ const Core = (() => {
         if (score > best) { best = score; c = [a.p, b.p]; }
       }
     }
-    if (c.length === 1) c[0].role = 'auto';
+    if (c.length === 1) {
+      // A lone instrument is split, unless it is really a tune for one hand.
+      const trial = c[0].notes.map(n => ({ ...n }));
+      splitHands(trial);
+      const right = trial.filter(n => n.hand === 'R').length / trial.length;
+      c[0].role = right > 0.97 ? 'R' : right < 0.03 ? 'L' : 'auto';
+    }
     else if (c.length === 2) { c.sort((a, b) => mean(b) - mean(a)); c[0].role = 'R'; c[1].role = 'L'; }
   }
 
@@ -355,8 +362,8 @@ const Core = (() => {
   }
 
   /* Give each note a hand, keeping each hand's reach and movement small. */
-  function splitHands(notes, keep = () => false) {
-    let L = { c: 48, held: [] }, R = { c: 67, held: [] };
+  function splitHands(notes, keep = () => false, middle = 60) {
+    let L = { c: middle - 12, held: [] }, R = { c: middle + 7, held: [] };
     for (const g of group(notes, 0.035)) {
       const fixed = keep(g), s = g.slice().sort((a, b) => a.pitch - b.pitch), t = g[0].t;
       for (const h of [L, R]) h.held = h.held.filter(n => n.end > t + 0.1);
@@ -369,7 +376,7 @@ const Core = (() => {
       };
       let best = Infinity, cut = 0;
       if (!fixed) for (let k = 0; k <= s.length; k++) {
-        const cost = handCost(L, s.slice(0, k), p => p - 60) + handCost(R, s.slice(k), p => 60 - p);
+        const cost = handCost(L, s.slice(0, k), p => p - middle) + handCost(R, s.slice(k), p => middle - p);
         if (cost < best) { best = cost; cut = k; }
       }
       if (!fixed) s.forEach((n, i) => n.hand = i < cut ? 'L' : 'R');
@@ -378,6 +385,16 @@ const Core = (() => {
         h.held.push(...ns);
       }
     }
+  }
+
+  /* Split on request: both hands must get a real share, so an instrument that lies mostly on one
+     side of middle C is divided around its own middle instead. */
+  function shareHands(notes) {
+    splitHands(notes);
+    const right = notes.filter(n => n.hand === 'R').length / (notes.length || 1);
+    if (right >= 0.15 && right <= 0.85) return;
+    const ps = notes.map(n => n.pitch).sort((a, b) => a - b);
+    splitHands(notes, undefined, ps[ps.length >> 1]);
   }
 
   /* Tracks often double each other or interleave. Merge notes given to both hands, and divide
@@ -714,7 +731,7 @@ const Core = (() => {
     }
     return { octave: best, missing: pitches.length - score };
   }
-  return { isBlack, noteName, parseMidi, splitHands, untangle, notate, spell, chordName, findChords, fingering, makeSteps, bestOctave };
+  return { isBlack, noteName, parseMidi, splitHands, shareHands, untangle, notate, spell, chordName, findChords, fingering, makeSteps, bestOctave };
 })();
 </script>
 
@@ -724,10 +741,11 @@ const COLOR = { R: '#f2b13c', L: '#57c3d8', good: '#6fd08c', bad: '#ff6b5e' };
 const PRESETS = { 25: 48, 32: 41, 37: 48, 49: 36, 54: 36, 61: 36, 73: 28, 76: 28, 88: 21 };
 const { isBlack, noteName } = Core;
 
-const cfg = Object.assign({ count: 88, low: 21, handSize: 1, skin: 'medium', volume: 0.7, mySound: true, names: false, speed: 1, wait: true, hands: true, sheet: false, holdRepeats: true, holdLong: true, chords: true, practice: 'both', input: 'all' }, (() => {
+const cfg = Object.assign({ count: 88, low: 21, handSize: 1, skin: 'medium', volume: 0.7, mySound: true, names: false, speed: 1, wait: true, hands: true, sheet: false, holdRepeats: true, holdLong: true, chords: true, v: 2, practice: 'both', input: 'all' }, (() => {
   try {
     const saved = JSON.parse(localStorage.getItem('piano-practice')) || {};
     if (!('holdLong' in saved)) delete saved.holdRepeats;          // its default changed to on
+    if (!saved.v) delete saved.hands;                              // likewise
     return saved;
   } catch { return {}; }
 })());
@@ -833,19 +851,19 @@ const silence = () => { for (const v of [...voices]) v.stop(); myVoices.clear();
 /* ---------- song ---------- */
 function rebuild(keepTime = true) {
   notes = [];
-  const auto = [];
+  const auto = [], asked = [];                 // asked: instruments the player chose to split
   for (const p of song.parts) {
     if (p.role === 'off') continue;
     for (const n of p.notes) {
       const m = { pitch: n.pitch + octave * 12, vel: n.vel, t: n.t, end: n.end, hand: p.role, finger: 0, hit: false, b: n.b, be: n.be };
       if (m.pitch < 0 || m.pitch > 127) continue;
       notes.push(m);
-      if (p.role === 'auto') auto.push(m);
+      if (p.role === 'auto') (p.split ? asked : auto).push(m);
     }
   }
   const byTime = (a, b) => a.t - b.t || a.pitch - b.pitch;
-  notes.sort(byTime); auto.sort(byTime);
-  Core.splitHands(auto);
+  notes.sort(byTime); auto.sort(byTime); asked.sort(byTime);
+  Core.splitHands(auto); Core.shareHands(asked);
   const doubled = Core.untangle(notes.filter(n => n.hand === 'R' || n.hand === 'L'), cfg.handSize);
   notes = notes.filter(n => !doubled.has(n));
   for (const h of ['R', 'L']) handEvents[h] = Core.fingering(notes.filter(n => n.hand === h && inRange(n.pitch)), h, cfg.handSize);
@@ -870,7 +888,7 @@ function loadSong(s, name) {
   song = s; octave = 0; $('octave').value = '0';
   pause();
   $('song').textContent = name;
-  document.title = name + ' – Piano practice';
+  document.title = 'Piano Practice - ' + name;
   hideNotice();
   rebuild(false);
   resetScore();
@@ -1111,9 +1129,10 @@ $('allParts').onclick = () => { showSettings(true); $('parts').scrollIntoView({ 
 function renderParts() {
   const pitched = song.parts.filter(p => p.ch !== 9);
   $('partsInfo').textContent = `This song has ${song.parts.length} instruments. The computer plays the others.`;
+  const split = song.parts.filter(p => p.role === 'auto');
   for (const role of ['R', 'L']) {
     const now = song.parts.filter(p => p.role === role), sel = $('pick' + role);
-    sel.replaceChildren(new Option(now.length > 1 ? 'Several' : 'Nothing', ''), ...pitched.map(p => new Option(p.name, p.id)));
+    sel.replaceChildren(new Option(now.length > 1 ? 'Several' : now.length ? '' : split.length ? 'Split: ' + split.map(p => p.name).join(', ') : 'Nothing', ''), ...pitched.map(p => new Option(p.name, p.id)));
     sel.value = now.length === 1 ? now[0].id : '';
   }
   $('parts').replaceChildren(...song.parts.map(p => {
@@ -1122,7 +1141,7 @@ function renderParts() {
     name.textContent = p.name + (p.ch === 9 ? ' (drums)' : '');
     for (const [v, l] of [['R', 'Right hand'], ['L', 'Left hand'], ['auto', 'Split between hands'], ['backing', 'Computer plays'], ['off', 'Off']]) sel.add(new Option(l, v));
     sel.value = p.role;
-    sel.onchange = () => { p.role = sel.value; rebuild(); renderParts(); };
+    sel.onchange = () => { p.role = sel.value; p.split = p.role === 'auto'; rebuild(); renderParts(); };
     row.append(name, sel);
     return row;
   }));
@@ -1158,9 +1177,9 @@ $('connect').onclick = connect;
 $('play').onclick = () => playing ? pause() : play();
 $('restart').onclick = () => { seek(startTime()); resetScore(); };
 $('seek').oninput = e => { const a = startTime(); seek(a + e.target.value / 1000 * (duration - a)); };
-const syncToggles = () => { for (const k of ['wait', 'hands', 'sheet']) $(k === 'sheet' ? 'sheetBtn' : k).setAttribute('aria-pressed', cfg[k]); };
+const syncToggles = () => { for (const k of ['wait', 'hands', 'sheet']) $(k === 'sheet' ? 'sheetBtn' : k).setAttribute('aria-pressed', cfg[k]); $('showHands').checked = cfg.hands; };
 $('wait').onclick = () => { cfg.wait = !cfg.wait; save(); syncToggles(); seek(time); };
-$('hands').onclick = () => { cfg.hands = !cfg.hands; save(); syncToggles(); layout(); };
+$('hands').onclick = $('showHands').onchange = () => { cfg.hands = !cfg.hands; save(); syncToggles(); layout(); };
 $('sheetBtn').onclick = () => { cfg.sheet = !cfg.sheet; save(); syncToggles(); buildSheet(); layout(); };
 const showSettings = on => { $('settings').hidden = !on; $('openSettings').setAttribute('aria-expanded', on); (on ? $('closeSettings') : $('openSettings')).focus(); };
 $('openSettings').onclick = () => showSettings($('settings').hidden);
@@ -1622,6 +1641,7 @@ function describe() {
     const todo = [...new Map(step.notes.filter(n => !n.hit).map(n => [n.pitch, n])).values()].sort((a, b) => a.pitch - b.pitch);
     return 'Play ' + todo.map(n => noteName(n.pitch) + (held.has(n.pitch) ? ' again' : '') + (cfg.hands && n.finger ? ` (${n.hand === 'R' ? 'right' : 'left'} ${n.finger})` : '')).join(' + ');
   }
+  if (cfg.practice !== 'both' && !steps.length && time < duration - 0.01) return `The ${cfg.practice === 'R' ? 'right' : 'left'} hand has nothing to play here. Choose its instrument in Settings.`;
   if (playing) return '';
   if (duration && time >= duration - 0.01) return good + wrong ? `Finished: ${good} right, ${wrong} wrong` : 'Finished';
   return cfg.wait ? 'Press Play. The song will wait for you at each note.' : 'Press Play to watch and listen, or play along.';
