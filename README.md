@@ -9,8 +9,9 @@ A MIDI piano trainer in one web page. Open a MIDI file, connect a MIDI keyboard,
 - Virtual hands with suggested fingering, on by default (**Show hands**, also in Settings)
 - **Show sheet** shows the written music above the falling notes
 - **Exercises** has eleven short two-hand coordination exercises for beginners, easiest first
+- **Hanon**: the first 20 exercises of *The Virtuoso Pianist*, with the original fingering
 - **Blues and jazz**: 12-bar blues, shuffle, walking bass, licks, 2-5-1 and jazz blues, plus two **jams** where the computer plays the band and the keys that fit are marked
-- Practise both hands or one, at 25% to 150% speed
+- Practise both hands or one, at 25% to 180% speed
 
 ## Bass guitar
 

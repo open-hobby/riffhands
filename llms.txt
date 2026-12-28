@@ -14,6 +14,7 @@
 - Suggested fingering with virtual hands
 - Sheet music and bass tab
 - Chord names
+- Hanon exercises 1 to 20 with fingering
 - Two-hand coordination, 12-bar blues and jazz exercises
 - Jam along with a backing band
 - Bass guitar fretboard

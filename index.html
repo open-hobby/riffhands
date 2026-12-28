@@ -49,7 +49,8 @@
     "Suggested fingering with virtual hands",
     "Sheet music and bass tab",
     "Chord names",
-    "Two-hand coordination, 12-bar blues and jazz exercises",
+    "Hanon exercises 1 to 20 with fingering",
+   "Two-hand coordination, 12-bar blues and jazz exercises",
     "Jam along with a backing band",
     "Bass guitar fretboard",
     "Listens to a real bass through the microphone"
@@ -203,6 +204,7 @@ body.drop #stage::after { content: "Drop the MIDI file here"; position: absolute
   <select id="demo" aria-label="Load an exercise or a song">
     <option value="">Exercises</option>
     <optgroup label="Two hands together, easiest first" id="exercises"></optgroup>
+    <optgroup label="Hanon, The Virtuoso Pianist, part 1" id="hanon"></optgroup>
     <optgroup label="Blues" id="blues"></optgroup>
     <optgroup label="Jazz" id="jazz"></optgroup>
     <optgroup label="Bass guitar" id="bass"></optgroup>
@@ -299,8 +301,9 @@ body.drop #stage::after { content: "Drop the MIDI file here"; position: absolute
   <h3>What it can do</h3>
   <ul>
     <li>Show falling notes, chord names, sheet music and which finger to use, for keyboards from 25 to 88 keys.</li>
-    <li>Practise both hands or one at a time, at 25% to 150% speed.</li>
+    <li>Practise both hands or one at a time, at 25% to 180% speed.</li>
     <li>Teach two-hand coordination, the 12-bar blues, walking bass, the blues scale and jazz 2-5-1 chords, step by step.</li>
+    <li>Train your fingers with the first 20 Hanon exercises from The Virtuoso Pianist, with the original fingering.</li>
     <li>Play a backing band to jam and improvise with, marking the notes that fit.</li>
     <li>Turn into a bass guitar trainer with a four-string fretboard, fretting hand and tab. It can listen to a real bass.</li>
   </ul>
@@ -1397,9 +1400,46 @@ JAMS.push(
     R: each(TURN, all(JV, charleston)), L: JWALK });
 for (const j of JAMS) if (!j.group) { j.group = 'bass'; j.swing = !!j.swing; j.R = j.R || ''; }
 for (const j of JAMS) EXERCISES.push(Object.assign([j.name, j.tip, j.R, j.L], j));
+/* Hanon, The Virtuoso Pianist (1873), part 1. Each bar is one pattern of eight sixteenth notes, given as steps on the
+   white keys from its first note, moved up and then down the keyboard: steps/first start/last start/right fingers/left fingers.
+   Starts count white keys from middle C in the left hand; the right hand is an octave higher. Finger 0 is left to the page. */
+const HANON = [
+  ["Stretch between fingers 4 and 5", '0 2 3 4 5 4 3 2/-14/-1/12345432/54321234|0 -2 -3 -4 -5 -4 -3 -2/4/-10/54321234/12345432'],
+  ["Fingers 3 and 4", '0 2 5 4 3 4 3 2/-14/-1/12543432/53123234|0 -3 -5 -4 -3 -4 -3 -2/4/-9/52123234/13543432'],
+  ["Fingers 2, 3 and 4", '0 2 5 4 3 2 3 4/-14/-1/12543234/53123432|0 -3 -5 -4 -3 -2 -3 -4/4/-9/52123432/13543234'],
+  ["Fingers 3, 4 and 5", '0 1 0 2 5 4 3 2/-14/-1/12125432/54531234|0 -1 0 -3 -5 -4 -3 -2/4/-9/54521234/12135432'],
+  ["All five fingers", '0 5 4 5 3 4 2 3/-14/-1/15453423/51213243|0 1 0 2 1 3 2 4/0/-13/12132435/54534231'],
+  ["Finger 5", '0 5 4 5 3 5 2 5/-14/-2/15453525/51213141|0 5 4 5 3 5 2 1/-1/-1/15453520/51213140|0 -5 -4 -5 -3 -5 -2 -5/4/-8/51213141/15453525|0 -5 -4 -5 -3 -5 -2 -3/-9/-9/51213140/15453520'],
+  ["Fingers 3, 4 and 5", '0 2 1 3 2 4 3 2/-14/-1/13243543/53423134|0 -2 -1 -3 -2 -4 -3 -2/4/-9/53423134/13243543'],
+  ["All five fingers", '0 2 4 5 3 4 2 3/-14/-1/12453423/54213243|0 -2 -4 -5 -3 -4 -2 -3/4/-9/54213243/12453423'],
+  ["Stretch 4–5, all fingers", '0 2 3 2 4 3 5 4/-14/-1/12324354/54342312|0 -2 -3 -2 -4 -3 -5 -4/4/-8/54342312/12324354|0 -2 -3 -2 -4 -3 -4 -3/-9/-9/54342300/12324300'],
+  ["Trill preparation, 3 and 4", '0 5 4 3 2 3 2 3/-14/-1/15432323/51234343|0 -5 -4 -3 -2 -3 -2 -3/4/-9/51234343/15432323'],
+  ["Trill preparation, 4 and 5", '0 2 5 4 5 4 3 4/-14/-1/12545434/53121232|0 -3 -5 -4 -5 -4 -3 -4/4/-9/52121232/13545434'],
+  ["Stretch 1–5; fingers 3, 4, 5", '0 -4 -2 -3 -4 -3 -2 -4/-10/-10/51321231/15345435|0 -5 -3 -4 -5 -4 -3 -5/-8/3/51321231/15345435|0 -5 -3 -4 -5 -4 -3 -2/4/4/51321230/15345430|0 5 3 4 5 4 3 5/-1/-14/15345435/51321231|0 4 2 3 4 3 2 3/-14/-14/10000000/50000000'],
+  ["Fingers 3, 4 and 5", '0 -2 1 -1 2 0 1 2/-12/1/31425345/35241321|0 2 -1 1 0 -2 -1 0/2/-11/35243134/31423532'],
+  ["Trill preparation, 3 and 4", '0 1 3 2 3 2 4 3/-14/-1/12434354/54232313|0 -1 -3 -2 -3 -2 -4 -3/4/-9/54232313/12434354'],
+  ["Stretch 1–2, all fingers", '0 2 1 3 2 4 3 5/-14/-2/12132435/53423121|0 2 1 3 2 4 3 4/-1/-1/12132430/53423120|0 -2 -1 -3 -2 -4 -3 -5/4/-8/53423121/12132435|0 -2 -1 -3 -2 -4 -3 -4/-9/-9/53423120/12132430'],
+  ["Stretch 3–5; fingers 3, 4, 5", '0 2 1 2 5 4 3 4/-14/-1/13235434/53431232|0 -3 -2 -3 -5 -4 -3 -4/4/-9/52321232/13235434'],
+  ["Wide stretches; fingers 3, 4, 5", '0 2 5 4 6 5 4 5/-14/-2/12435434/54231232|0 2 5 4 6 5 4 3/-1/-1/12435430/54231230|0 -3 -5 -4 -6 -5 -4 -6/4/-7/53231231/12435435|0 -3 -5 -4 -6 -5 -4 -5/-8/-8/53231230/12435430'],
+  ["All five fingers", '0 1 3 2 4 3 1 2/-14/-1/12435423/54231243|0 -1 -3 -2 -4 -3 -1 -2/4/-9/54231243/12435423'],
+  ["All five fingers", '0 5 3 4 5 3 2 4/-14/-1/15345324/51321342|0 -5 -3 -4 -5 -3 -2 -4/4/-9/51321342/15345324'],
+  ["Stretches 2–4 and 4–5", '0 2 5 7 5 4 5 3/-12/1/12454342/54212324|0 2 5 7 5 4 5 2/2/2/12454340/54212320|0 -2 -5 -7 -5 -6 -5 -7/9/-4/54213231/12453435|0 -2 -5 -7 -5 -6 -5 -6/-5/-5/54213230/12453430']];
+const white = d => 60 + 12 * Math.floor(d / 7) + [0, 2, 4, 5, 7, 9, 11][(d % 7 + 7) % 7];
+HANON.forEach(([focus, bars], i) => {
+  const hands = [[], []];
+  for (const run of bars.split('|')) {
+    const [steps, from, to, ...fingers] = run.split('/'), a = +from, b = +to;
+    for (let at = a, dir = b < a ? -1 : 1; dir > 0 ? at <= b : at >= b; at += dir)
+      hands.forEach((h, k) => steps.split(' ').forEach((d, j) => h.push(`${white(at + +d) + (k ? 0 : 12)}~${fingers[k][j]}:.25`)));
+  }
+  const name = `Hanon No. ${i + 1}`, tip = `${focus}. Lift each finger and keep every note equally loud and even. `
+    + (i ? 'When it is easy, play it straight after the one before.' : 'Hanon starts at this speed (60) and works up to 108, which is 180% here.');
+  EXERCISES.push(Object.assign([name, tip, hands[0].join(' ') + (i === 19 ? ' 52~1+60~5:2' : ' 48~1:2'), hands[1].join(' ') + (i === 19 ? ' 36~5+48~1:2' : ' 36~5:2')],
+    { group: 'hanon', bpm: 60, swing: false, meter: 2, label: `${i + 1}. ${focus}` }));
+});
 EXERCISES.forEach((ex, i) => {
   const box = $(ex.group || 'exercises');
-  box.append(new Option(`${box.children.length + 1}. ${ex[0]}`, 'x' + i));
+  box.append(new Option(ex.label || `${box.children.length + 1}. ${ex[0]}`, 'x' + i));
 });
 const PITCH = { C: 0, D: 2, F: 5, 'F♯': 6, G: 7, A: 9 }, TONES = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11] };
 const chordNow = () => song.named && song.named.find(c => time < c.end);
@@ -1413,13 +1453,13 @@ function demo(kind) {
     let b = start;
     for (const w of txt.trim().split(/\s+/)) {
       const [ps, len] = w.split(':'), l = +(len || 1);
-      if (ps !== '-') for (const q of ps.split('+')) { const [p, str] = q.split('/'); parts[hand].push({ pitch: +p, str: str ? +str : undefined, vel: ex && ex.jam ? 0.45 : 0.65, t: at(b), end: at(b) + (at(b + l) - at(b)) * 0.92, b, be: b + l, want: ex && !jazz && ex[0] !== 'Scales apart' ? POSITION[hand][p] : 0 }); }
+      if (ps !== '-') for (const q of ps.split('+')) { const [, p, str, finger] = q.match(/^(\d+)(?:\/(\d))?(?:~(\d))?$/); parts[hand].push({ pitch: +p, str: str ? +str : undefined, vel: ex && ex.jam ? 0.45 : 0.65, t: at(b), end: at(b) + (at(b + l) - at(b)) * 0.92, b, be: b + l, want: finger ? +finger : ex && !jazz && ex[0] !== 'Scales apart' ? POSITION[hand][p] : 0 }); }
       b += l;
     }
     return b;
   };
   if (ex && ex.group === 'bass' && !bass()) setInstrument('bass');
-  let beats, named = null;
+  let beats, named = ex && ex.group === 'hanon' ? [] : null;     // broken-up scales, not chords
   if (ex) {
     const go = txt => jazz && !ex.twice ? txt : txt + ' ' + txt;
     if (ex[2]) line('R', go(ex[2]));
@@ -1440,11 +1480,12 @@ function demo(kind) {
     line('L', `${l1} ${half} ${l1} ${end} 43+47:4 43+47:2 48+52:2 43+47:2 48+52:2 45+48:2 43:2 ${l1} ${end}`);
   }
   const measures = [];
-  for (let b = 0; b < beats; b += 4) measures.push({ t: b * beat, b, len: 4, num: 4, den: 4, sf: 0, sure: true });
+  const bar = ex && ex.meter || 4;
+  for (let b = 0; b < beats; b += bar) measures.push({ t: b * beat, b, len: bar, num: bar, den: 4, sf: 0, sure: true });
   const jam = ex && ex.jam;
   loadSong({ bars: measures.map(m => m.t), measures, named, jam, length: beats * beat, parts: ['R', 'L'].filter(h => parts[h].length).map(h => ({ id: h, name: jazz && ex.group === 'bass' ? (h === 'R' ? 'Band: chords' : 'Bass') : jam ? (h === 'R' ? 'Band: chords' : 'Band: bass') : h === 'R' ? 'Right hand' : 'Left hand', ch: 0, role: jam ? 'backing' : h, notes: parts[h] })) }, ex ? ex[0] : kind === 'scale' ? 'C major scale' : 'Ode to Joy');
   if (ex && $('notice').hidden) {
-    const i = EXERCISES.indexOf(ex) + 1, next = EXERCISES[i] && (EXERCISES[i].group === 'bass') === (ex.group === 'bass') ? EXERCISES[i] : null;
+    const i = EXERCISES.indexOf(ex) + 1, next = EXERCISES[i] && ['bass', 'hanon'].every(g => (EXERCISES[i].group === g) === (ex.group === g)) ? EXERCISES[i] : null;
     notice(ex[1], next && { label: `Next: ${next[0]}`, run: () => demo('x' + i) });
   }
 }
@@ -1762,7 +1803,7 @@ function renderParts() {
 $('size').append(...Object.keys(PRESETS).map(k => new Option(k + ' keys', k)), new Option('Custom', 'custom'));
 for (let p = 0; p <= 116; p++) $('low').add(new Option(noteName(p), p));
 for (let o = -3; o <= 3; o++) $('octave').add(new Option(o === 0 ? 'None' : (o > 0 ? '+' : '−') + Math.abs(o), o));
-for (const s of [25, 40, 50, 60, 70, 80, 90, 100, 125, 150]) $('speed').add(new Option(s + '%', s / 100));
+for (const s of [25, 40, 50, 60, 70, 80, 90, 100, 125, 150, 180]) $('speed').add(new Option(s + '%', s / 100));
 $('speed').value = String(cfg.speed);
 $('size').onchange = e => { const v = e.target.value; if (v !== 'custom') setKeys(+v, PRESETS[v]); };
 $('count').onchange = e => setKeys(+e.target.value, cfg.low);
