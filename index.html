@@ -303,20 +303,29 @@ const Core = (() => {
       right.forEach(p => p.role = 'R'); left.forEach(p => p.role = 'L');
       return;
     }
-    let c = pitched.filter(p => p.program === undefined || p.program < 8);
-    if (!c.length) c = pitched;
-    if (c.length > 2) {
-      // Arrangements: take the two parts that sound through most of the song, preferring a high one over a low one.
-      const cover = p => { const s = new Set(); for (const n of p.notes) for (let k = Math.floor(n.t / 2); k * 2 < n.end; k++) s.add(k); return s.size; };
-      const length = Math.max(...c.flatMap(p => p.notes.map(n => n.end).reduce((a, b) => Math.max(a, b), 0))) / 2 || 1;
-      const info = c.map(p => ({ p, cover: cover(p) / length, mean: mean(p) }));
+    if (!pitched.length) return;
+    // How much of the song each part plays through, counted in two-second slices.
+    const length = Math.max(1, pitched.reduce((m, p) => p.notes.reduce((a, n) => Math.max(a, n.end), m), 0) / 2);
+    const cover = p => { const s = new Set(); for (const n of p.notes) for (let k = Math.floor(n.t / 2); k * 2 < n.end; k++) s.add(k); return s.size / length; };
+    const info = pitched.map(p => ({ p, cover: cover(p), mean: mean(p), piano: p.program === undefined || p.program < 8 }));
+    // The best two parts for two hands: they play most of the song, one high and one low.
+    const pick = (highs, lows) => {
       let best = -Infinity, pair = null;
-      for (const a of info) for (const b of info) if (a !== b && a.mean >= b.mean) {
-        const score = a.cover + b.cover + Math.min(24, a.mean - b.mean) * 0.015;
+      for (const a of highs) for (const b of lows) if (a !== b && (highs !== lows || a.mean >= b.mean)) {
+        const score = a.cover + b.cover + Math.max(-24, Math.min(24, a.mean - b.mean)) * 0.015;
         if (score > best) { best = score; pair = [a.p, b.p]; }
       }
-      c = pair;
+      return pair;
+    };
+    const pianos = info.filter(i => i.piano), pianoSong = pianos.some(i => i.cover >= 0.5);
+    const sung = info.filter(i => /\b(voice|vocals?|vox|melod(y|ie|ia)|lead|singer|sing|gesang|chant|canto)\b/i.test(i.p.name.replace(/[_\d]/g, ' ')) && !/\b(back|backing|harmony|choir|guitar|gtr)\b/i.test(i.p.name.replace(/[_\d]/g, ' ')) && i.cover >= 0.2);
+    if (sung.length && info.length > sung.length && !(pianoSong && pianos.length > 1)) {
+      const [a, b] = pick(sung, info.filter(i => !sung.includes(i)));
+      a.role = 'R'; b.role = 'L';
+      return;
     }
+    let c = (pianoSong ? pianos : info).map(i => i.p);
+    if (c.length > 2) { const from = pianoSong ? pianos : info; c = pick(from, from); }
     if (c.length === 1) c[0].role = 'auto';
     else if (c.length === 2) { c.sort((a, b) => mean(b) - mean(a)); c[0].role = 'R'; c[1].role = 'L'; }
   }
@@ -1115,14 +1124,33 @@ function onHand(palm, dir, [x, y]) {
   const X = dir * x * palm.u, Y = y * palm.u, c = Math.cos(palm.turn), s = Math.sin(palm.turn);
   return [palm.x + X * c - Y * s, palm.y + Y * c + X * s];
 }
-function poseOf(ev, hand) {
+function toHand(palm, dir, p) {                                    // the reverse: screen position to hand position
+  const X = p.x - palm.x, Y = p.y - palm.y, c = Math.cos(palm.turn), s = Math.sin(palm.turn);
+  return [dir * (X * c + Y * s) / palm.u, (Y * c - X * s) / palm.u];
+}
+/* How awkward a palm position is for the fingers that must play: distance from their relaxed
+   shape, plus a heavy penalty for reaching further, or curling tighter, than a finger can. */
+function strain(palm, dir, tip, used, turn) {
+  let cost = 2.5 * (palm.turn - turn) ** 2, over = 0;
+  for (const f of used) {
+    const [x, y] = toHand(palm, dir, tip[f]), len = Math.hypot(x - BASE[f][0], y - BASE[f][1]);
+    const miss = Math.max(0, len - REACH[f][1], REACH[f][0] - len);
+    cost += (f === 1 ? 0.12 : 0.3) * (x - REST[f][0]) ** 2 + (f === 1 ? 0.12 : 0.15) * (y - REST[f][1]) ** 2 + 25 * miss * miss;
+    over = Math.max(over, miss);
+  }
+  return { cost, over };
+}
+function poseOf(ev, hand, playing = ev.notes) {
   if (ev.pose && ev.poseW === w && ev.poseTop === keyTop && ev.poseX === x0) return ev.pose;
   const dir = hand === 'R' ? 1 : -1, tip = [], used = [];
   let c = 0, lift = 0;
-  for (const n of ev.notes) {
+  // With some fingers up on black keys the hand is further in, so the others play between the black keys.
+  const forward = ev.notes.some(n => isBlack(n.pitch) && n.finger > 1);
+  for (const n of playing) {
     const k = keyAt.get(n.pitch);
     if (!k) continue;
     tip[n.finger] = { x: k.cx, y: tipY(n.finger, k.b) };
+    if (forward && !k.b) tip[n.finger].y += (tipY(n.finger, true) - tip[n.finger].y) * (n.finger === 1 ? 0.45 : 0.75);
     used.push(n.finger);
     c += k.cx - dir * OFFSET[n.finger] * w;
     lift += tip[n.finger].y - tipY(n.finger, false);
@@ -1132,34 +1160,44 @@ function poseOf(ev, hand) {
   used.sort();
   // The forearm comes from the middle of the keyboard, so the hand turns as it moves outwards.
   const turn = Math.max(-0.24, Math.min(0.24, (c - W / 2 - dir * w * 3) / W * 0.6));
-  let palm;
-  for (let size = 1; size < 1.35; size += 0.05) {                  // only a stretch beyond any real hand makes it bigger
+  let palm, over = 0;
+  for (let size = 1; size < 1.13; size += 0.04) {                  // only a stretch beyond any real hand makes it bigger
     palm = { x: c + dir * w * 0.34, y: tipY(3, false) + w * 2.75 + lift * 0.9, u: w * size, turn };
-    let worst = 0;
-    for (let i = 0; i < 80; i++) {
-      worst = 0;
-      for (const f of used) {
-        const b = onHand(palm, dir, BASE[f]), dx = tip[f].x - b[0], dy = tip[f].y - b[1], len = Math.hypot(dx, dy) || 1;
-        const [lo, hi] = REACH[f], miss = len > hi * palm.u ? len - hi * palm.u : len < lo * palm.u ? len - lo * palm.u : 0;
-        palm.x += dx / len * miss * 0.5; palm.y += dy / len * miss * 0.5;
-        worst = Math.max(worst, Math.abs(miss));
+    let best = strain(palm, dir, tip, used, turn);
+    for (let step = 0.6; step > 0.01;) {
+      let better = null;
+      for (const [dx, dy, dt] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 0.25], [0, 0, -0.25]]) {
+        const p = { ...palm, x: palm.x + dx * step * w, y: palm.y + dy * step * w, turn: Math.max(-0.4, Math.min(0.4, palm.turn + dt * step)) };
+        const c = strain(p, dir, tip, used, turn);
+        if (c.cost < best.cost - 1e-6) { best = c; better = p; }
       }
-      if (worst < w * 0.02) break;
+      if (better) palm = better; else step /= 2;
     }
-    if (worst < w * 0.08) break;
+    over = best.over;
+    if (over < 0.12) break;
   }
+  // Too wide for any hand: show it on the notes it can hold, and leave the furthest one to a jump.
+  if (over > 0.35 && playing.length > 1) {
+    const mid = playing.map(n => n.pitch).sort((a, b) => a - b)[playing.length >> 1];
+    const far = playing.reduce((a, n) => Math.abs(n.pitch - mid) > Math.abs(a.pitch - mid) ? n : a);
+    return poseOf(ev, hand, playing.filter(n => n !== far));
+  }
+  // Idle fingers move in sympathy with the playing ones beside them, so the hand keeps its shape.
+  const local = [null];
+  for (const f of used) local[f] = toHand(palm, dir, tip[f]);
   for (let f = 1; f <= 5; f++) if (!tip[f]) {
-    let [x, y] = onHand(palm, dir, REST[f]);
-    const a = used.filter(u => u < f).pop(), b = used.find(u => u > f), gap = 0.72 * w;
-    if (a && b) x = x * 0.4 + 0.6 * (tip[a].x + (tip[b].x - tip[a].x) * (f - a) / (b - a));
-    if (a && f > 2) x = dir * Math.max(dir * x, dir * tip[a].x + gap * (f - a));         // do not cross a playing finger
-    if (b && f > 1) x = dir * Math.min(dir * x, dir * tip[b].x - gap * (b - f));
-    // Idle fingers curl along with the playing ones instead of sticking out past them.
-    if (used.some(u => u > 1)) y = Math.max(y, tipY(f, false) + lift - w * 0.1);
-    const o = onHand(palm, dir, BASE[f]), len = Math.hypot(x - o[0], y - o[1]) || 1, k = Math.max(REACH[f][0] * palm.u, Math.min(REACH[f][1] * palm.u, len)) / len;
-    tip[f] = { x: o[0] + (x - o[0]) * k, y: o[1] + (y - o[1]) * k };
+    const near = f === 1 ? [] : [used.filter(u => u < f && u > 1).pop(), used.find(u => u > f)].filter(Boolean);
+    const off = near.map(u => [local[u][0] - REST[u][0], local[u][1] - REST[u][1]]);
+    let d = [0, 0];
+    if (off.length === 2) { const k = (f - near[0]) / (near[1] - near[0]); d = [0, 1].map(j => off[0][j] + (off[1][j] - off[0][j]) * k); }
+    else if (off.length) d = off[0].map(v => v * 0.75);
+    let x = REST[f][0] + d[0], y = REST[f][1] + d[1];
+    const [bx, by] = BASE[f], len = Math.hypot(x - bx, y - by) || 1, k = Math.max(REACH[f][0], Math.min(REACH[f][1], len)) / len;
+    local[f] = [bx + (x - bx) * k, by + (y - by) * k];
+    const [X, Y] = onHand(palm, dir, local[f]);
+    tip[f] = { x: X, y: Y };
   }
-  ev.pose = { c: palm.x, palm, tip }; ev.poseW = w; ev.poseTop = keyTop; ev.poseX = x0;
+  ev.pose = { c: palm.x, palm, tip, local }; ev.poseW = w; ev.poseTop = keyTop; ev.poseX = x0;
   return ev.pose;
 }
 function handState(hand) {
@@ -1176,7 +1214,10 @@ function handState(hand) {
     s = s * s * (3 - 2 * s);
     if (s > 0) {
       const q = poseOf(next, hand), mix = (a, b) => a + (b - a) * s, p = pose;
-      pose = { c: mix(p.c, q.c), palm: { x: mix(p.palm.x, q.palm.x), y: mix(p.palm.y, q.palm.y), u: mix(p.palm.u, q.palm.u), turn: mix(p.palm.turn, q.palm.turn) }, tip: p.tip.map((t, f) => ({ x: mix(t.x, q.tip[f].x), y: mix(t.y, q.tip[f].y) })) };
+      const palm = { x: mix(p.palm.x, q.palm.x), y: mix(p.palm.y, q.palm.y), u: mix(p.palm.u, q.palm.u), turn: mix(p.palm.turn, q.palm.turn) }, dir = hand === 'R' ? 1 : -1;
+      // Move the fingers relative to the palm, so they keep their order on the way.
+      const local = p.local.map((a, f) => f ? [mix(a[0], q.local[f][0]), mix(a[1], q.local[f][1])] : null);
+      pose = { c: palm.x, palm, local, tip: local.map(a => { if (!a) return null; const [x, y] = onHand(palm, dir, a); return { x, y }; }) };
     }
   }
   const down = new Set();
