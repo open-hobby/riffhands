@@ -1,0 +1,50 @@
+# Piano Practice
+
+> Free online piano and bass guitar trainer. Open any MIDI file, connect a MIDI keyboard and learn with falling notes, finger numbers, sheet music, tab and a song that waits for you. No sign-up.
+
+- App: https://open-hobby.github.io/piano-practice/
+- Source code: https://github.com/open-hobby/piano-practice
+- One HTML page that runs in the browser, also offline. Nothing is uploaded.
+
+## What it does
+
+- Falling notes for any MIDI file
+- Waits until you play the right note
+- MIDI keyboard input
+- Suggested fingering with virtual hands
+- Sheet music and bass tab
+- Chord names
+- Two-hand coordination, 12-bar blues and jazz exercises
+- Jam along with a backing band
+- Bass guitar fretboard
+- Listens to a real bass through the microphone
+
+## Questions
+
+### Is Piano Practice free?
+
+Yes. It is free, has no ads and needs no account or installation. It runs in the browser and the source is on GitHub.
+
+### How do I connect my piano?
+
+Connect a digital piano or MIDI keyboard by USB or Bluetooth, open the page in Chrome, Edge or Firefox, click Connect piano and allow MIDI access.
+
+### Can I learn my own songs?
+
+Yes. Open any .mid file or drop it on the page. It picks the parts for your hands, suggests fingering and can show the sheet music.
+
+### What does Wait for me do?
+
+The song stops at each note until you play the right one, so you can learn at your own speed.
+
+### Does it work for bass guitar?
+
+Yes. Choose Bass guitar to get a four-string fretboard with string, fret and finger for every note, and tab. It can follow a real bass through the microphone or an audio interface, or a MIDI guitar.
+
+### Can I use it without a piano?
+
+Yes. Click the keys or frets on the screen, or just watch and listen. It also works offline if you download the page.
+
+### Are my files uploaded?
+
+No. MIDI files and sound from your microphone stay in your browser.

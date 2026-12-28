@@ -16,6 +16,12 @@ A MIDI piano trainer in one web page. Open a MIDI file, connect a MIDI keyboard,
 
 Choose **Bass guitar** under **Instrument** to see a four-string fretboard (E A D G) instead of the keyboard. The bass part of a MIDI file is picked for you, and each note gets a string, a fret and a finger. The column a note falls in is its fret; its colour and letter are the string. **Show sheet** shows bass clef with tab. There are bass exercises, and the blues and jazz jams work on bass too.
 
+Three ways to play along:
+
+- **A real bass:** click **Listen to my bass** and allow the microphone or audio interface. Use headphones, so the page hears only you. The sound is not recorded and stays in your browser.
+- **A MIDI guitar or bass:** connect it, then use **Settings → Set up my MIDI guitar** to match its octave and strings.
+- **The mouse:** click the frets.
+
 ## Controls
 
 | Key or mouse | Does |

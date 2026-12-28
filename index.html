@@ -3,7 +3,122 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Piano Practice</title>
+<title>Piano Practice: free MIDI piano and bass trainer with falling notes</title>
+<meta name="description" content="Free online piano and bass guitar trainer. Open any MIDI file, connect a MIDI keyboard and learn with falling notes, finger numbers, sheet music, tab and a song that waits for you. No sign-up.">
+<link rel="canonical" href="https://open-hobby.github.io/piano-practice/">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="theme-color" content="#14110f">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2314110f'/%3E%3Cpath d='M5 6h6.7v20H5zM12.7 6h6.6v20h-6.6zM20.3 6H27v20h-6.7z' fill='%23f3ecdf'/%3E%3Cpath d='M9.7 6h4v12h-4zM18.3 6h4v12h-4z' fill='%2314110f'/%3E%3Cpath d='M12.7 20h6.6v6h-6.6z' fill='%23f2b13c'/%3E%3C/svg%3E">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Piano Practice">
+<meta property="og:title" content="Piano Practice: free MIDI piano and bass trainer with falling notes">
+<meta property="og:description" content="Free online piano and bass guitar trainer. Open any MIDI file, connect a MIDI keyboard and learn with falling notes, finger numbers, sheet music, tab and a song that waits for you. No sign-up.">
+<meta property="og:url" content="https://open-hobby.github.io/piano-practice/">
+<meta property="og:image" content="https://open-hobby.github.io/piano-practice/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Falling notes above a piano keyboard with two virtual hands showing which fingers to use">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": "WebApplication",
+   "@id": "https://open-hobby.github.io/piano-practice/#app",
+   "name": "Piano Practice",
+   "url": "https://open-hobby.github.io/piano-practice/",
+   "description": "Free online piano and bass guitar trainer. Open any MIDI file, connect a MIDI keyboard and learn with falling notes, finger numbers, sheet music, tab and a song that waits for you. No sign-up.",
+   "applicationCategory": "EducationalApplication",
+   "operatingSystem": "Any (web browser)",
+   "browserRequirements": "Chrome, Edge or Firefox with Web MIDI for a connected instrument",
+   "isAccessibleForFree": true,
+   "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+   },
+   "inLanguage": "en",
+   "image": "https://open-hobby.github.io/piano-practice/preview.png",
+   "screenshot": "https://open-hobby.github.io/piano-practice/preview.png",
+   "sameAs": "https://github.com/open-hobby/piano-practice",
+   "featureList": [
+    "Falling notes for any MIDI file",
+    "Waits until you play the right note",
+    "MIDI keyboard input",
+    "Suggested fingering with virtual hands",
+    "Sheet music and bass tab",
+    "Chord names",
+    "Two-hand coordination, 12-bar blues and jazz exercises",
+    "Jam along with a backing band",
+    "Bass guitar fretboard",
+    "Listens to a real bass through the microphone"
+   ]
+  },
+  {
+   "@type": "FAQPage",
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Is Piano Practice free?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. It is free, has no ads and needs no account or installation. It runs in the browser and the source is on GitHub."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "How do I connect my piano?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Connect a digital piano or MIDI keyboard by USB or Bluetooth, open the page in Chrome, Edge or Firefox, click Connect piano and allow MIDI access."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can I learn my own songs?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. Open any .mid file or drop it on the page. It picks the parts for your hands, suggests fingering and can show the sheet music."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "What does Wait for me do?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "The song stops at each note until you play the right one, so you can learn at your own speed."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Does it work for bass guitar?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. Choose Bass guitar to get a four-string fretboard with string, fret and finger for every note, and tab. It can follow a real bass through the microphone or an audio interface, or a MIDI guitar."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Can I use it without a piano?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Yes. Click the keys or frets on the screen, or just watch and listen. It also works offline if you download the page."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Are my files uploaded?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "No. MIDI files and sound from your microphone stay in your browser."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
 <style>
 :root {
   --lacquer: #14110f; --panel: #1f1a17; --line: #3a322c;
@@ -71,13 +186,19 @@ label.inline select { color: var(--ivory); }
 .row input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--ivory); }
 .row .name { min-width: 0; overflow-wrap: anywhere; }
 .hint { color: var(--muted); font-size: 14px; margin: 4px 0 8px; }
+#help { color: var(--ivory); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 20px 24px; width: min(680px, calc(100% - 24px)); max-height: 86vh; line-height: 1.5; }
+#help::backdrop { background: rgba(0,0,0,.6); }
+#help .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+#help h2 { margin: 0; font-size: 20px; } #help h3 { margin: 20px 0 6px; font-size: 16px; } #help p { margin: 10px 0; }
+#help ol, #help ul { margin: 0; padding-left: 22px; } #help dt { font-weight: 600; margin-top: 10px; } #help dd { margin: 2px 0 0; color: var(--muted); }
+#help a { color: inherit; }
 body.drop #stage::after { content: "Drop the MIDI file here"; position: absolute; inset: 12px; border: 2px dashed var(--ivory); border-radius: 12px; display: grid; place-items: center; font-size: 22px; background: rgba(20,17,15,.8); }
 @media (max-width: 700px) { #score { top: 56px; } }
 </style>
 </head>
 <body>
 <header class="bar">
-  <h1 id="song"></h1>
+  <h1 id="song">Piano Practice: free MIDI piano and bass trainer</h1>
   <span class="file primary">Open MIDI file<input id="file" type="file" accept=".mid,.midi,.kar,.rmi,audio/midi" aria-label="Open MIDI file"></span>
   <select id="demo" aria-label="Load an exercise or a song">
     <option value="">Exercises</option>
@@ -88,7 +209,9 @@ body.drop #stage::after { content: "Drop the MIDI file here"; position: absolute
     <optgroup label="More"><option value="scale">C major scale</option><option value="ode">Ode to Joy</option></optgroup>
   </select>
   <label class="inline">Instrument <select id="instrument"><option value="piano">Piano</option><option value="bass">Bass guitar</option></select></label>
+  <button id="listen" data-for="bass" aria-pressed="false" title="Follow a real bass through the microphone or an audio interface">Listen to my bass</button>
   <button id="connect">Connect piano</button>
+  <button id="openHelp">Help</button>
   <button id="openSettings" aria-expanded="false" aria-controls="settings">Settings</button>
 </header>
 <div class="bar">
@@ -126,6 +249,12 @@ body.drop #stage::after { content: "Drop the MIDI file here"; position: absolute
       <label class="row"><span>Number of frets</span><select id="frets"><option>20</option><option>21</option><option>22</option><option>24</option></select></label>
       <label class="row"><span>Lowest string</span><select id="lowString"><option value="bottom">At the bottom, like tab</option><option value="top">At the top, like a mirror</option></select></label>
       <p class="hint">Four strings in standard tuning: E, A, D, G. You can click the fretboard to play.</p>
+      <h2>Your real bass</h2>
+      <label class="row"><span>Sound input</span><select id="mic"><option value="">Default</option></select></label>
+      <p class="hint">Choose <b>Listen to my bass</b> at the top. Use headphones, so the page hears only you. The sound stays in your browser.</p>
+      <h2>Your MIDI guitar or bass</h2>
+      <button id="tune">Set up my MIDI guitar</button>
+      <p class="hint" id="tuneHint"></p>
     </div>
     <h2 data-for="piano">Your keyboard</h2>
     <div data-for="piano">
@@ -140,8 +269,8 @@ body.drop #stage::after { content: "Drop the MIDI file here"; position: absolute
     <label class="row"><span>Shift by octaves</span><select id="octave"></select></label>
     <div id="parts"></div>
     <h2>Wait for me</h2>
-    <label class="row"><span>Holding a key counts for repeated notes</span><input id="holdRepeats" type="checkbox"></label>
-    <p class="hint">When the same note comes twice in a row, you can keep the key down instead of pressing it again. If you let go, press it again.</p>
+    <label class="row" data-for="piano"><span>Holding a key counts for repeated notes</span><input id="holdRepeats" type="checkbox"></label>
+    <p class="hint" data-for="piano">When the same note comes twice in a row, you can keep the key down instead of pressing it again. If you let go, press it again.</p>
     <label class="row"><span>Long notes must be held down</span><input id="holdLong" type="checkbox"></label>
     <p class="hint">If you let go of a long note too early, the song waits until you press it again. The sustain pedal also counts as holding.</p>
     <h2>Hands</h2>
@@ -157,6 +286,39 @@ body.drop #stage::after { content: "Drop the MIDI file here"; position: absolute
     <label class="row"><span>Show all note names</span><input id="names" type="checkbox"></label>
   </aside>
 </main>
+
+<dialog id="help" aria-labelledby="helpTitle">
+  <div class="top"><h2 id="helpTitle">Learn piano and bass guitar with falling notes</h2><button id="closeHelp">Close</button></div>
+  <p>Piano Practice is a free MIDI trainer that runs in your browser. Open a MIDI file, connect a MIDI keyboard, and play the notes as they reach the keys. The song waits until you play the right ones.</p>
+  <h3>How to start</h3>
+  <ol>
+    <li>Pick something from <b>Exercises</b>, or choose <b>Open MIDI file</b>.</li>
+    <li>Choose <b>Connect piano</b> and allow MIDI access. Without a piano, click the keys on the screen.</li>
+    <li>Press <b>Play</b> or the Space key. Slow it down with <b>Speed</b> if it is too fast.</li>
+  </ol>
+  <h3>What it can do</h3>
+  <ul>
+    <li>Show falling notes, chord names, sheet music and which finger to use, for keyboards from 25 to 88 keys.</li>
+    <li>Practise both hands or one at a time, at 25% to 150% speed.</li>
+    <li>Teach two-hand coordination, the 12-bar blues, walking bass, the blues scale and jazz 2-5-1 chords, step by step.</li>
+    <li>Play a backing band to jam and improvise with, marking the notes that fit.</li>
+    <li>Turn into a bass guitar trainer with a four-string fretboard, fretting hand and tab. It can listen to a real bass.</li>
+  </ul>
+  <h3>Mouse and keyboard</h3>
+  <p>Space plays or pauses. Up and Down scroll through the song, Left and Right go note by note. You can also scroll or drag the falling notes and the sheet music with the mouse.</p>
+  <h3>Questions</h3>
+  <dl>
+    <dt>Is Piano Practice free?</dt><dd>Yes. It is free, has no ads and needs no account or installation. It runs in the browser and the source is on GitHub.</dd>
+    <dt>How do I connect my piano?</dt><dd>Connect a digital piano or MIDI keyboard by USB or Bluetooth, open the page in Chrome, Edge or Firefox, click Connect piano and allow MIDI access.</dd>
+    <dt>Can I learn my own songs?</dt><dd>Yes. Open any .mid file or drop it on the page. It picks the parts for your hands, suggests fingering and can show the sheet music.</dd>
+    <dt>What does Wait for me do?</dt><dd>The song stops at each note until you play the right one, so you can learn at your own speed.</dd>
+    <dt>Does it work for bass guitar?</dt><dd>Yes. Choose Bass guitar to get a four-string fretboard with string, fret and finger for every note, and tab. It can follow a real bass through the microphone or an audio interface, or a MIDI guitar.</dd>
+    <dt>Can I use it without a piano?</dt><dd>Yes. Click the keys or frets on the screen, or just watch and listen. It also works offline if you download the page.</dd>
+    <dt>Are my files uploaded?</dt><dd>No. MIDI files and sound from your microphone stay in your browser.</dd>
+  </dl>
+  <p><a href="https://github.com/open-hobby/piano-practice">Source code on GitHub</a></p>
+</dialog>
+<noscript><p style="padding:16px">Piano Practice needs JavaScript to play and draw the notes. Turn it on for this page, then reload.</p></noscript>
 
 <script id="vexflow">
 /* VexFlow 4.2.5 draws the sheet music. Embedded so this page works offline.
@@ -835,6 +997,62 @@ const Core = (() => {
     }
     return events;
   }
+  /* ----- Hearing a real bass ----- */
+  /* Pitch of a plucked string by the YIN method: {freq, sure}. x should hold about 85 ms. */
+  function detectPitch(x, rate) {
+    const d = Math.max(1, Math.round(rate / 12000)), n = Math.floor(x.length / d), y = new Float32Array(n), r = rate / d;
+    for (let i = 0; i < n; i++) { let v = 0; for (let j = 0; j < d; j++) v += x[i * d + j]; y[i] = v / d; }
+    const max = Math.min(Math.floor(r / 36), n >> 1), min = Math.floor(r / 430), size = n - max, diff = new Float32Array(max + 1);
+    let sum = 0;
+    diff[0] = 1;
+    for (let lag = 1; lag <= max; lag++) {
+      let v = 0;
+      for (let i = 0; i < size; i++) { const e = y[i] - y[i + lag]; v += e * e; }
+      sum += v; diff[lag] = sum ? v * lag / sum : 1;
+    }
+    let at = -1;
+    for (let lag = min; lag < max; lag++) if (diff[lag] < 0.15) { while (lag + 1 < max && diff[lag + 1] < diff[lag]) lag++; at = lag; break; }
+    if (at < 1) return { freq: 0, sure: 0 };
+    const [a, b, c] = [diff[at - 1], diff[at], diff[at + 1]], bend = a - 2 * b + c;
+    return { freq: r / (at + (bend > 0 ? (a - c) / (2 * bend) : 0)), sure: 1 - b };
+  }
+  /* Turns a stream of sound into plucked notes. feed() is called for every frame with the latest sound
+     and returns [['on', pitch, loudness] | ['off', pitch], ...]. */
+  /* Strength of the high overtones in the last 25 ms, which only a fresh pluck has. */
+  function snap(x, rate) {
+    const d = Math.max(1, Math.round(rate / 12000)), n = Math.round(rate * 0.025);
+    let e = 0, k = 0;
+    for (let i = x.length - n; i + 2 * d < x.length; i += 2, k++) { const v = x[i] - 2 * x[i + d] + x[i + 2 * d]; e += v * v; }
+    return Math.sqrt(e / k);
+  }
+  function listener(gate = 0.005) {
+    let cur = null, cand = null, count = 0, struck = -9, armed = false, past = [], broke = null;
+    return {
+      feed(x, rate, t) {
+        const out = [], tail = x.subarray(x.length - Math.round(rate * 0.043));
+        let e = 0;
+        for (const v of tail) e += v * v;
+        const level = Math.sqrt(e / tail.length), bite = snap(x, rate);
+        if (level < gate) { if (cur !== null && level < gate * 0.6) { out.push(['off', cur]); cur = null; } past = [[t, level, bite]]; cand = null; return out; }
+        // A jump in loudness or in brightness is a new pluck, also of a string that is still ringing.
+        past = t - struck < 0.09 ? [[t, level, bite]] : past.filter(p => p[0] > t - 0.16).concat([[t, level, bite]]);
+        const jump = i => Math.min(...past.map(p => p[i]));
+        if (t - struck > 0.12 && (level > 1.45 * jump(1) || (bite > 2.2 * jump(2) && bite > gate * 0.1))) { struck = t; armed = true; cand = null; past = [[t, level, bite]]; }
+        const { freq, sure } = detectPitch(x, rate), pitch = sure > 0.85 ? Math.round(69 + 12 * Math.log2(freq / 440)) : null;
+        // A new pluck also breaks the regular wave for a moment, even when it is no louder.
+        if (pitch !== null) broke = null; else if (broke === null) broke = t; else if (t - broke > 0.035) { armed = true; struck = Math.max(struck, broke); }
+        if (pitch === null || pitch < 27 || pitch > 68) { cand = null; return out; }
+        if (pitch === cand) count++; else { cand = pitch; count = 1; }
+        if (count >= 3 && (pitch !== cur || (armed && t - struck > 0.06))) {
+          if (cur !== null) out.push(['off', cur]);
+          out.push(['on', pitch, Math.min(1, 0.35 + level * 3)]);
+          cur = pitch; armed = false;
+        }
+        return out;
+      },
+      stop() { const c = cur; cur = null; return c === null ? [] : [['off', c]]; },
+    };
+  }
   /* The part a bass player would take. */
   function bassPart(parts) {
     const pitched = parts.filter(p => p.ch !== 9), most = ps => ps.reduce((a, p) => !a || p.notes.length > a.notes.length ? p : a, null);
@@ -843,7 +1061,7 @@ const Core = (() => {
       || most(pitched.filter(p => p.role === 'L')) || most(pitched.filter(p => p.role === 'auto')) || pitched.reduce((a, p) => !a || mean(p) < mean(a) ? p : a, null);
   }
 
-  return { STRINGS, bassLine, fretting, bassPart, isBlack, noteName, parseMidi, splitHands, shareHands, untangle, notate, spell, chordName, findChords, fingering, makeSteps, bestOctave };
+  return { STRINGS, detectPitch, listener, bassLine, fretting, bassPart, isBlack, noteName, parseMidi, splitHands, shareHands, untangle, notate, spell, chordName, findChords, fingering, makeSteps, bestOctave };
 })();
 </script>
 
@@ -853,7 +1071,7 @@ const COLOR = { R: '#f2b13c', L: '#57c3d8', good: '#6fd08c', bad: '#ff6b5e' };
 const PRESETS = { 25: 48, 32: 41, 37: 48, 49: 36, 54: 36, 61: 36, 73: 28, 76: 28, 88: 21 };
 const { isBlack, noteName } = Core;
 
-const cfg = Object.assign({ count: 88, low: 21, handSize: 1, skin: 'medium', volume: 0.7, mySound: true, names: false, speed: 1, wait: true, hands: true, sheet: false, holdRepeats: true, holdLong: true, chords: true, v: 2, instrument: 'piano', frets: 20, lowString: 'bottom', practice: 'both', input: 'all' }, (() => {
+const cfg = Object.assign({ count: 88, low: 21, handSize: 1, skin: 'medium', volume: 0.7, mySound: true, names: false, speed: 1, wait: true, hands: true, sheet: false, holdRepeats: true, holdLong: true, chords: true, v: 2, instrument: 'piano', frets: 20, lowString: 'bottom', mic: '', midiShift: 0, midiStrings: null, practice: 'both', input: 'all' }, (() => {
   try {
     const saved = JSON.parse(localStorage.getItem('piano-practice')) || {};
     if (!('holdLong' in saved)) delete saved.holdRepeats;          // its default changed to on
@@ -1293,7 +1511,7 @@ function update(dt) {
   if (step && next >= step.t) {
     next = Math.max(time, step.t);
     // Optional: a key still held from the same note just before counts as playing it again.
-    if (cfg.holdRepeats) for (const n of step.notes) if (n.again && !n.hit && held.get(n.pitch) === 'good') { n.hit = true; if (heldByPiano.has(n.pitch)) keepHolding(n); }
+    if (cfg.holdRepeats && !bass()) for (const n of step.notes) if (n.again && !n.hit && held.get(n.pitch) === 'good') { n.hit = true; if (heldByPiano.has(n.pitch)) keepHolding(n); }
     if (step.notes.every(n => n.hit)) stepIdx++; else waiting = true;
   }
   time = next;
@@ -1305,7 +1523,7 @@ function update(dt) {
   if (time >= duration && !waiting) { time = duration; playing = false; $('play').textContent = 'Play again'; }
 }
 const heldByPiano = new Set();
-function noteOn(pitch, vel, fromMidi) {
+function noteOn(pitch, vel, fromMidi, quiet = false) {           // quiet: the player's own instrument is already sounding
   if (detecting && fromMidi) { detectKey(pitch); return; }
   let result = 'plain';
   if (fromMidi) heldByPiano.add(pitch); else heldByPiano.delete(pitch);
@@ -1333,7 +1551,8 @@ function noteOn(pitch, vel, fromMidi) {
     if (best) { best.played = true; result = 'good'; good++; } else { result = 'bad'; wrong++; }
   }
   held.set(pitch, result);
-  if (cfg.mySound) {
+  if (result === 'bad' && fromMidi && bass()) offerOctave(pitch); else octaveOff = 0;
+  if (cfg.mySound && !quiet) {
     const old = myVoices.get(pitch);
     if (old) old.stop();
     // Browsers block sound until the page has been clicked once.
@@ -1381,14 +1600,99 @@ function refreshInputs() {
   for (const i of inputs) i.onmidimessage = active.includes(i) ? onMidi : null;
   const now = active.map(i => i.id).join();
   if (now !== listening) { listening = now; pedal = false; for (const p of [...held.keys()]) noteOff(p); }
-  $('connect').textContent = active.length === 1 ? 'Connected: ' + (active[0].name || 'MIDI keyboard') : active.length ? active.length + ' keyboards connected' : midi ? 'No piano found' : bass() ? 'Connect MIDI' : 'Connect piano';
+  $('connect').textContent = active.length === 1 ? 'Connected: ' + (active[0].name || 'MIDI keyboard') : active.length ? active.length + ' keyboards connected' : midi ? (bass() ? 'No MIDI found' : 'No piano found') : bass() ? 'Connect MIDI' : 'Connect piano';
   if (active.length && $('notice').dataset.kind === 'midi') hideNotice();
 }
 function onMidi(e) {
-  const [s, a, b] = e.data, kind = s >> 4;
+  const [s, raw, b] = e.data, kind = s >> 4, note = kind === 8 || kind === 9;
+  if (tuning && note) { if (kind === 9 && b > 0) tuneStep(raw, s & 15); return; }
+  const a = note && bass() ? raw + cfg.midiShift : raw;
+  if (note && bass()) {
+    if (kind === 9 && b > 0) {
+      if (b < 8) return;                                           // strings brushed by accident
+      const place = stringPlace(a, s & 15);
+      if (place) clicked.set(a, place); else clicked.delete(a);
+    } else clicked.delete(a);
+  }
   if (kind === 9 && b > 0) noteOn(a, b / 127, true);
   else if (kind === 8 || kind === 9) noteOff(a);
   else if (kind === 11 && a === 64) pedal = b >= 64;
+}
+/* MIDI guitars and basses. Many send every string on its own channel, and a guitar sounds an octave above a bass.
+   Playing two open strings tells the page both. */
+let tuning = null, octaveOff = 0;
+function stringPlace(pitch, channel) {
+  const m = cfg.midiStrings;
+  if (!m) return null;
+  const string = (channel - m.e) * Math.sign(m.g - m.e), fret = pitch - Core.STRINGS[string];
+  return string >= 0 && string < 4 && fret >= 0 && fret <= cfg.frets ? { string, fret } : null;
+}
+function tuneText() {
+  $('tune').textContent = tuning ? 'Cancel' : 'Set up my MIDI guitar';
+  const o = -cfg.midiShift / 12;
+  $('tuneHint').textContent = tuning ? (tuning.e === undefined ? 'Play your open low E string.' : 'Now play your open G string.')
+    : (cfg.midiShift ? `Your instrument is moved ${Math.abs(o)} octave${Math.abs(o) === 1 ? '' : 's'} ${o > 0 ? 'down' : 'up'} to match the bass. ` : '')
+      + (cfg.midiStrings ? 'Each string is recognised, so you see where you really play.' : 'Play two open strings to match its octave and strings.');
+}
+function tuneStep(pitch, channel) {
+  if (tuning.e === undefined) { tuning = { e: channel, low: pitch }; tuneText(); return; }
+  if (pitch === tuning.low) return;                                // the same string again
+  if (pitch - tuning.low !== 15) { tuning = {}; tuneText(); $('tuneHint').textContent = 'Those two notes are not an open E and an open G. Check the tuning, then play your open low E string again.'; return; }
+  cfg.midiShift = Core.STRINGS[0] - tuning.low;
+  cfg.midiStrings = Math.abs(channel - tuning.e) === 3 ? { e: tuning.e, g: channel } : null;
+  tuning = null; save(); clicked.clear(); held.clear(); tuneText();
+}
+function offerOctave(pitch) {
+  const step = steps[stepIdx], off = step ? pitch - step.notes[0].pitch : 0;
+  if (!off || off % 12) { octaveOff = 0; return; }
+  if (++octaveOff < 2) return;
+  octaveOff = 0;
+  const n = Math.abs(off / 12);
+  notice(`Right note, but ${n} octave${n === 1 ? '' : 's'} too ${off > 0 ? 'high' : 'low'}. If your instrument always sounds ${off > 0 ? 'higher' : 'lower'} than a bass, the page can move it.`,
+    { label: 'Match my instrument', run() { cfg.midiShift -= off; save(); held.clear(); clicked.clear(); tuneText(); hideNotice(); } });
+}
+/* A real bass, heard through the microphone or an audio interface. */
+let ear = null;
+async function listen() {
+  if (ear) { stopListening(); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { notice('This browser only allows the microphone on https or localhost.'); return; }
+  try {
+    const raw = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+    const open = id => navigator.mediaDevices.getUserMedia({ audio: id ? { ...raw, deviceId: { exact: id } } : raw });
+    const stream = await open(cfg.mic).catch(e => { if (!cfg.mic || e.name === 'NotAllowedError') throw e; return open(''); });
+    if (!bass() || ear || !audio()) { stream.getTracks().forEach(t => t.stop()); return; }
+    const source = ac.createMediaStreamSource(stream), node = ac.createAnalyser();
+    node.fftSize = ac.sampleRate > 60000 ? 8192 : 4096;
+    source.connect(node);                                          // not to the speakers
+    ear = { stream, source, node, buf: new Float32Array(node.fftSize), hear: Core.listener(), last: '' };
+    stream.getAudioTracks()[0].onended = stopListening;
+    const inputs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default');
+    $('mic').replaceChildren(new Option('Default', ''), ...inputs.map(d => new Option(d.label || 'Sound input', d.deviceId)));
+    $('mic').value = inputs.some(d => d.deviceId === cfg.mic) ? cfg.mic : '';
+  } catch (e) {
+    notice(e.name === 'NotAllowedError' ? 'The microphone was blocked. Allow it for this page in the browser’s site settings, then try again.'
+      : e.name === 'NotFoundError' ? 'No microphone or audio interface found. Plug it in, then try again.' : 'The sound input could not be opened. Close other programs that use it, then try again.');
+  }
+  listenText();
+}
+function heard(events) {
+  for (const [kind, pitch, vel] of events) if (kind === 'on') { noteOn(pitch, vel, false, true); ear.last = noteName(pitch); } else noteOff(pitch);
+}
+function stopListening() {
+  if (!ear) return;
+  heard(ear.hear.stop());
+  ear.stream.getTracks().forEach(t => { t.onended = null; t.stop(); }); ear.source.disconnect(); ear = null;
+  listenText();
+}
+function listenText() {
+  setText($('listen'), ear ? 'Listening' + (ear.last ? ': ' + ear.last : '') : 'Listen to my bass');
+  $('listen').setAttribute('aria-pressed', !!ear);
+}
+function hearNow() {
+  if (!ear) return;
+  ear.node.getFloatTimeDomainData(ear.buf);
+  heard(ear.hear.feed(ear.buf, ac.sampleRate, ac.currentTime));
+  listenText();
 }
 function detectKey(p) {
   if (detecting === 'low') { detecting = { low: p }; $('detectHint').textContent = `Lowest key is ${noteName(p)}. Now press your highest key.`; return; }
@@ -1486,12 +1790,21 @@ $('connect').onclick = connect;
 $('play').onclick = () => playing ? pause() : play();
 $('restart').onclick = () => { seek(startTime()); resetScore(); };
 $('seek').oninput = e => { const a = startTime(); seek(a + e.target.value / 1000 * (duration - a)); };
-function setInstrument(v) { cfg.instrument = v; save(); pause(); hideNotice(); syncInstrument(); rebuild(); renderParts(); resetScore(); refreshInputs(); }
+function setInstrument(v) { if (v !== 'bass') { stopListening(); tuning = null; } for (const p of [...held.keys()]) noteOff(p); clicked.clear(); cfg.instrument = v; save(); pause(); hideNotice(); syncInstrument(); rebuild(); renderParts(); resetScore(); refreshInputs(); }
 function syncInstrument() {
+  tuneText();
   $('instrument').value = cfg.instrument; $('frets').value = cfg.frets; $('lowString').value = cfg.lowString;
   for (const el of document.querySelectorAll('[data-for]')) el.hidden = el.dataset.for !== cfg.instrument;
   cv.setAttribute('aria-label', bass() ? 'Falling notes above a bass guitar fretboard. Frets can be clicked to play.' : 'Falling notes above a piano keyboard. Keys can be clicked to play.');
 }
+$('listen').onclick = listen;
+$('mic').onchange = async e => { cfg.mic = e.target.value; save(); if (ear) { stopListening(); await listen(); } };
+$('tune').onclick = async () => {
+  if (tuning) { tuning = null; tuneText(); return; }
+  if (!midi) await connect();
+  if (!midi) return;
+  tuning = {}; tuneText();
+};
 $('instrument').onchange = e => setInstrument(e.target.value);
 $('frets').onchange = e => { cfg.frets = +e.target.value; save(); rebuild(); };
 $('lowString').onchange = e => { cfg.lowString = e.target.value; save(); layout(); };
@@ -1501,6 +1814,9 @@ $('hands').onclick = $('showHands').onchange = () => { cfg.hands = !cfg.hands; s
 $('sheetBtn').onclick = () => { cfg.sheet = !cfg.sheet; save(); syncToggles(); buildSheet(); layout(); };
 const showSettings = on => { $('settings').hidden = !on; $('openSettings').setAttribute('aria-expanded', on); (on ? $('closeSettings') : $('openSettings')).focus(); };
 $('openSettings').onclick = () => showSettings($('settings').hidden);
+$('openHelp').onclick = () => $('help').showModal();
+$('closeHelp').onclick = () => $('help').close();
+$('help').onclick = e => { if (e.target === $('help')) $('help').close(); };   // a click beside it
 $('closeSettings').onclick = () => showSettings(false);
 $('noticeClose').onclick = hideNotice;
 document.addEventListener('click', e => { if (e.detail > 0 && e.target.closest('button')) e.target.closest('button').blur(); });
@@ -2162,6 +2478,7 @@ const fmt = s => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + '
 let last = 0;
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  hearNow();
   update(dt);
   draw(now);
   updateSheet();
@@ -2397,7 +2714,9 @@ dragToScroll($('sheet'), 'clientX', -1, sheetRate, () => true);
 $('handSize').value = String(cfg.handSize); $('skin').value = cfg.skin; $('volume').value = cfg.volume; $('mySound').checked = cfg.mySound;
 $('names').checked = cfg.names; $('holdRepeats').checked = cfg.holdRepeats; $('holdLong').checked = cfg.holdLong; $('chords').checked = cfg.chords; $('practice').value = cfg.practice;
 syncKeys(); syncToggles(); syncInstrument(); refreshInputs();
+const siteTitle = document.title;
 demo('ode');
+document.title = siteTitle;                    // until the visitor picks a song, say what the page is
 if (navigator.permissions && navigator.requestMIDIAccess) navigator.permissions.query({ name: 'midi' }).then(p => { if (p.state === 'granted') connect(); }).catch(() => {});
 requestAnimationFrame(t => { last = t; frame(t); });
 </script>
