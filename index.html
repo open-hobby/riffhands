@@ -120,6 +120,7 @@ body.drop #stage::after { content: "Drop the MIDI file here"; position: absolute
     <h2>Hands</h2>
     <label class="row"><span>Hand size</span><select id="handSize"><option value="0.88">Small</option><option value="1">Medium</option><option value="1.12">Large</option></select></label>
     <p class="hint">Changes how far the suggested fingering will stretch.</p>
+    <label class="row"><span>Skin tone</span><select id="skin"><option value="light">Light</option><option value="medium">Medium</option><option value="tan">Tan</option><option value="dark">Dark</option></select></label>
     <h2>Sound and display</h2>
     <label class="row"><span>Volume</span><input id="volume" type="range" min="0" max="1" step="0.01"></label>
     <label class="row"><span>Play sound for keys I press</span><input id="mySound" type="checkbox"></label>
@@ -600,7 +601,7 @@ const COLOR = { R: '#f2b13c', L: '#57c3d8', good: '#6fd08c', bad: '#ff6b5e' };
 const PRESETS = { 25: 48, 32: 41, 37: 48, 49: 36, 54: 36, 61: 36, 73: 28, 76: 28, 88: 21 };
 const { isBlack, noteName } = Core;
 
-const cfg = Object.assign({ count: 88, low: 21, handSize: 1, volume: 0.7, mySound: true, names: false, speed: 1, wait: true, hands: true, sheet: false, holdRepeats: false, practice: 'both', input: 'all' }, (() => {
+const cfg = Object.assign({ count: 88, low: 21, handSize: 1, skin: 'medium', volume: 0.7, mySound: true, names: false, speed: 1, wait: true, hands: true, sheet: false, holdRepeats: false, practice: 'both', input: 'all' }, (() => {
   try { return JSON.parse(localStorage.getItem('piano-practice')) || {}; } catch { return {}; }
 })());
 const save = () => { try { localStorage.setItem('piano-practice', JSON.stringify(cfg)); } catch {} };
@@ -923,6 +924,7 @@ $('detect').onclick = async () => {
 $('input').onchange = e => { cfg.input = e.target.value; save(); refreshInputs(); };
 $('octave').onchange = e => { octave = +e.target.value; rebuild(); };
 $('handSize').onchange = e => { cfg.handSize = +e.target.value; save(); rebuild(); };
+$('skin').onchange = e => { cfg.skin = e.target.value; save(); };
 $('volume').oninput = e => { cfg.volume = +e.target.value; if (master) master.gain.value = cfg.volume; save(); };
 $('mySound').onchange = e => { cfg.mySound = e.target.checked; save(); };
 $('holdRepeats').onchange = e => { cfg.holdRepeats = e.target.checked; save(); };
@@ -999,7 +1001,7 @@ function layout() {
   keyH = Math.max(keyH, Math.min(90, HGT * 0.3));
   w = Math.min(W / whites, keyH / 3.4);
   x0 = (W - w * whites) / 2;
-  keyTop = HGT - keyH * (cfg.hands ? 1.72 : 1);
+  keyTop = HGT - keyH * (cfg.hands ? 2 : 1);
   keys = []; keyAt = new Map();
   let i = 0;
   for (let p = lo; p <= hi; p++) {
@@ -1062,26 +1064,6 @@ function handState(hand) {
     soon: new Set(coming ? coming.notes.map(n => n.finger) : []),
     due: down.size ? 0 : lo < 0 ? cur.t - time : next ? next.t - time : Infinity };
 }
-function handPath(g, pose, dir, grow) {
-  const H = keyH, y = f => keyTop + H * f, thick = w * 0.64;
-  const knuckle = [null, null, [-1, 1.16], [0, 1.11], [1, 1.15], [2, 1.24]];
-  g.lineCap = g.lineJoin = 'round';
-  g.beginPath();
-  for (let f = 2; f <= 5; f++) { const [o, ky] = knuckle[f]; g.lineTo(pose.c + dir * o * w * 0.8, y(ky + 0.06)); }
-  g.lineTo(pose.c + dir * w * 1.45, y(1.9)); g.lineTo(pose.c - dir * w * 0.75, y(1.9));
-  g.lineTo(pose.c - dir * w * 1.05, y(1.5));
-  g.closePath();
-  g.lineWidth = thick + grow; g.stroke(); g.fill();
-  for (let f = 1; f <= 5; f++) {
-    const t = pose.tip[f];
-    const bx = f === 1 ? pose.c - dir * w * 0.95 : pose.c + dir * knuckle[f][0] * w * 0.8, by = y(f === 1 ? 1.55 : knuckle[f][1] + 0.05);
-    g.beginPath(); g.moveTo(bx, by);
-    if (f === 1) g.quadraticCurveTo(t.x - dir * w * 0.1, y(1.28), t.x, t.y);
-    else g.quadraticCurveTo(t.x + (bx - t.x) * 0.25, (t.y + by) / 2, t.x, t.y);
-    g.lineWidth = thick * (f === 1 ? 1.08 : f === 5 ? 0.88 : 1) + grow;
-    g.stroke();
-  }
-}
 /* If the hands would cover each other, the one that plays later steps back until it is needed. */
 const back = { L: 0, R: 0 };
 function drawHands() {
@@ -1096,29 +1078,143 @@ function drawHands() {
   st.sort((a, b) => back[b.hand] - back[a.hand]);
   for (const h of st) drawHand(h, back[h.hand]);
 }
+/* ---- Drawing a hand. Everything is worked out from the five fingertip positions, so the
+   palm, joints and wrist follow whatever position the fingering asks for. ---- */
+const SKIN = { light: ['#f0c9a8', '#8a5a3c', '#fff1e2', '#f7d9cb'], medium: ['#d3a077', '#6d4227', '#f3cfae', '#eac2ab'], tan: ['#a8714a', '#4a2a17', '#d09a70', '#d3a088'], dark: ['#6f4630', '#2c1810', '#9a6a4c', '#b98973'] };
+const FINGER = [null, { r: 0.37 }, { at: [-0.84, 0.08], r: 0.325 }, { at: [0, 0], r: 0.335 }, { at: [0.8, 0.1], r: 0.315 }, { at: [1.5, 0.38], r: 0.27 }];
+// Thickness along a finger from knuckle to tip: slightly wider at the joints.
+const GIRTH = [[0, 1.12], [0.2, 0.98], [0.42, 1.05], [0.6, 0.93], [0.76, 0.96], [0.9, 0.88], [1, 0.76]];
+const girth = t => { let i = 1; while (i < GIRTH.length - 1 && GIRTH[i][0] < t) i++; const [a, b] = [GIRTH[i - 1], GIRTH[i]], f = (t - a[0]) / (b[0] - a[0]); return a[1] + (b[1] - a[1]) * f * f * (3 - 2 * f); };
+
+function handShape(pose, dir) {
+  const u = Math.min(w, keyH / 4), v = Math.min(u * 1.15, keyH * 0.2);
+  let lift = 0;
+  for (let f = 1; f <= 5; f++) lift += (pose.tip[f].y - keyTop - keyH * TIP_WHITE[f]) / 5;
+  const ky = keyTop + keyH * 1.27 + lift * 0.9;
+  const spread = 1 + 0.16 * Math.max(0, Math.min(1, (Math.abs(pose.tip[5].x - pose.tip[1].x) / w - 4) / 4));
+  // The forearm comes from the middle of the keyboard, so the hand turns as it moves outwards.
+  const body = W / 2 + dir * w * 3, turn = Math.max(-0.24, Math.min(0.24, (pose.c - body) / W * 0.6)), cos = Math.cos(turn), sin = Math.sin(turn);
+  const at = (x, y) => { const X = dir * x * u * spread, Y = y * v; return [pose.c + X * cos - Y * sin, ky + Y * cos + X * sin]; };
+  const smooth = pts => {                                          // closed curve through the points
+    const p = new Path2D(), n = pts.length;
+    p.moveTo(...pts[0]);
+    for (let i = 0; i < n; i++) {
+      const [a, b, c, d] = [pts[(i + n - 1) % n], pts[i], pts[(i + 1) % n], pts[(i + 2) % n]];
+      p.bezierCurveTo(b[0] + (c[0] - a[0]) / 6, b[1] + (c[1] - a[1]) / 6, c[0] - (d[0] - b[0]) / 6, c[1] - (d[1] - b[1]) / 6, c[0], c[1]);
+    }
+    p.closePath();
+    return p;
+  };
+  const fingers = [null];
+  for (let f = 1; f <= 5; f++) {
+    const tip = [pose.tip[f].x, pose.tip[f].y], base = f === 1 ? at(-0.62, 2.15) : at(...FINGER[f].at);
+    const dx = tip[0] - base[0], dy = tip[1] - base[1], len = Math.hypot(dx, dy) || 1;
+    const out = f === 1 ? at(-1.75, 1.25) : at(FINGER[f].at[0] * 1.12, FINGER[f].at[1] - 1);
+    const ol = Math.hypot(out[0] - base[0], out[1] - base[1]) || 1;
+    // Leave the knuckle in line with the hand, arrive pointing along the key.
+    let ex = dx / len * 0.55, ey = dy / len * 0.55 - 0.45; const el = Math.hypot(ex, ey) || 1; ex /= el; ey /= el;
+    const k1 = len * (f === 1 ? 0.42 : 0.36), k2 = len * 0.34;
+    const P = [base, [base[0] + (out[0] - base[0]) / ol * k1, base[1] + (out[1] - base[1]) / ol * k1], [tip[0] - ex * k2, tip[1] - ey * k2], tip];
+    const point = t => { const s = 1 - t, a = s * s * s, b = 3 * s * s * t, c = 3 * s * t * t, d = t * t * t; return [0, 1].map(i => a * P[0][i] + b * P[1][i] + c * P[2][i] + d * P[3][i]); };
+    const heading = t => { const a = point(Math.max(0, t - 0.02)), b = point(Math.min(1, t + 0.02)); return Math.atan2(b[1] - a[1], b[0] - a[0]); };
+    const r = t => FINGER[f].r * u * girth(t) * (f === 1 ? 1 + 0.35 * Math.max(0, 0.45 - t) : 1);
+    const side = (t, s) => { const [x, y] = point(t), h = heading(t); return [x - Math.sin(h) * r(t) * s, y + Math.cos(h) * r(t) * s]; };
+    const outline = from => {
+      const p = new Path2D(), N = 22;
+      for (let i = 0; i <= N; i++) p.lineTo(...side(from + (1 - from) * i / N, -1));
+      const h = heading(1), R = r(1), s = Math.PI / 10;             // rounded fingertip, a little longer than wide
+      for (let i = 1; i < 10; i++) { const a = -Math.PI / 2 + i * s, c = Math.cos(a) * R * 1.12, d = Math.sin(a) * R; p.lineTo(tip[0] + Math.cos(h) * c - Math.sin(h) * d, tip[1] + Math.sin(h) * c + Math.cos(h) * d); }
+      for (let i = N; i >= 0; i--) p.lineTo(...side(from + (1 - from) * i / N, 1));
+      return p;
+    };
+    const full = outline(0); full.closePath();
+    fingers.push({ point, heading, r, side, full, edge: outline(f === 1 ? 0.34 : 0.2) });
+  }
+  const palm = smooth([[-1.17, 0.45], [-1.12, -0.05], [-0.84, -0.3], [0, -0.38], [0.8, -0.26], [1.5, 0.02], [1.8, 0.4], [1.86, 1.1], [1.62, 2.1], [1.2, 3], [1.08, 3.6], [1.12, 5.5], [-0.92, 5.5], [-0.9, 3.6], [-0.98, 2.95], [-1.16, 2.2], [-1.2, 1.3]].map(p => at(...p)));
+  const web = new Path2D(), t1 = fingers[1];
+  web.moveTo(...at(-1, 0.45)); web.quadraticCurveTo(...at(-1.3, 1.05), ...t1.point(0.46)); web.lineTo(...t1.point(0.1)); web.lineTo(...at(-0.4, 1.6)); web.closePath();
+  const cuff = new Path2D();
+  cuff.moveTo(...at(-1.2, 3.42)); cuff.quadraticCurveTo(...at(0.1, 3.68), ...at(1.4, 3.42)); cuff.lineTo(...at(1.6, 6)); cuff.lineTo(...at(-1.4, 6)); cuff.closePath();
+  return { u, at, fingers, palm, cuff, parts: [palm, web, ...fingers.slice(1).map(f => f.full)] };
+}
+function paintHand(g, h, hand, st) {
+  const [skin, ink, light, nail] = SKIN[cfg.skin] || SKIN.medium, { u, at, fingers } = h, line = Math.max(1.2, u * 0.045);
+  g.lineCap = g.lineJoin = 'round';
+  g.strokeStyle = ink; g.lineWidth = line * 2;
+  for (const p of h.parts) g.stroke(p);
+  g.fillStyle = skin;
+  for (const p of h.parts) g.fill(p);
+  // Soft light on the back of the hand, with faint tendons running to the wrist.
+  g.save(); g.clip(h.palm);
+  const [mx, my] = at(0.25, 0.9), glow = g.createRadialGradient(mx, my, 0, mx, my, u * 2.4);
+  glow.addColorStop(0, light + '99'); glow.addColorStop(1, light + '00');
+  g.fillStyle = glow; g.fillRect(mx - u * 3, my - u * 3, u * 6, u * 6);
+  g.strokeStyle = ink; g.globalAlpha = 0.13; g.lineWidth = u * 0.07;
+  for (let f = 2; f <= 5; f++) { const [x, y] = FINGER[f].at; g.beginPath(); g.moveTo(...at(x, y + 0.45)); g.quadraticCurveTo(...at(x * 0.75, 1.5), ...at(x * 0.42 + 0.05, 2.5)); g.stroke(); }
+  g.restore();
+  for (let f = 1; f <= 5; f++) {
+    const F = fingers[f];
+    // Roundness: several translucent strokes, each narrower than the last.
+    g.save(); g.strokeStyle = light; g.globalAlpha = 0.13;
+    for (const k of [1.2, 0.85, 0.5, 0.25]) { g.lineWidth = F.r(0.5) * k; g.beginPath(); for (let t = f === 1 ? 0.3 : 0.08; t <= 0.96; t += 0.08) g.lineTo(...F.point(t)); g.stroke(); }
+    g.restore();
+    g.strokeStyle = ink; g.lineWidth = line * 0.9; g.globalAlpha = 0.6; g.stroke(F.edge); g.globalAlpha = 1;
+    // Wrinkles over the joints.
+    g.lineWidth = Math.max(0.7, line * 0.6); g.globalAlpha = 0.45;
+    for (const [t, n] of f === 1 ? [[0.7, 2]] : [[0.42, 3], [0.74, 2]]) for (let i = 0; i < n; i++) {
+      const s = t + (i - (n - 1) / 2) * 0.035, a = F.side(s, -0.55), b = F.side(s, 0.55), m = F.point(s + (i - (n - 1) / 2) * 0.03);
+      g.beginPath(); g.moveTo(...a); g.quadraticCurveTo(...m, ...b); g.stroke();
+    }
+    g.globalAlpha = 1;
+    if (f > 1) {                                                   // knuckle
+      const [x, y] = at(...FINGER[f].at), k = g.createRadialGradient(x, y, 0, x, y, u * 0.34);
+      k.addColorStop(0, light + 'aa'); k.addColorStop(1, light + '00'); g.fillStyle = k; g.fillRect(x - u, y - u, u * 2, u * 2);
+      g.globalAlpha = 0.3; g.beginPath(); g.arc(x, y + u * 0.08, u * 0.24, 0.35, Math.PI - 0.35); g.stroke(); g.globalAlpha = 1;
+    }
+    // Nail: painted in the hand's colour when this finger plays.
+    const [x, y] = F.point(1), a = F.heading(0.98), R = F.r(1), on = st.down.has(f);
+    g.save(); g.translate(x, y); g.rotate(a);
+    g.beginPath(); g.ellipse(R * 0.18, 0, R * 0.78, R * 0.66, 0, 0, 7);
+    g.fillStyle = on ? COLOR[hand] : nail; g.fill();
+    g.globalAlpha = on ? 0.9 : 0.5; g.lineWidth = Math.max(0.7, line * 0.6); g.stroke();
+    g.globalAlpha = 0.55; g.strokeStyle = '#fff'; g.lineWidth = R * 0.16; g.beginPath(); g.moveTo(-R * 0.15, -R * 0.26); g.lineTo(R * 0.45, -R * 0.24); g.stroke();
+    g.restore();
+  }
+  g.fillStyle = hand === 'R' ? '#7a5518' : '#1f5c6b'; g.strokeStyle = COLOR[hand]; g.lineWidth = line * 1.3; g.fill(h.cuff); g.stroke(h.cuff);
+}
 function drawHand(st, away) {
   const hand = st.hand, dir = hand === 'R' ? 1 : -1, col = COLOR[hand];
-  const layer = (pose, line, fill, alpha) => {
+  const layer = (alpha, shadow, paint) => {
     octx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    octx.globalCompositeOperation = 'source-over';
+    octx.globalCompositeOperation = 'source-over'; octx.globalAlpha = 1;
     octx.clearRect(0, 0, W, HGT);
     octx.translate(0, away * keyH * 0.45);
-    octx.strokeStyle = octx.fillStyle = line; handPath(octx, pose, dir, 4);
-    if (!fill) octx.globalCompositeOperation = 'destination-out';
-    octx.strokeStyle = octx.fillStyle = fill || '#000'; handPath(octx, pose, dir, 0);
-    ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(off, 0, 0, W, HGT); ctx.restore();
+    paint();
+    ctx.save(); ctx.globalAlpha = alpha;
+    if (shadow) { ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = w * 0.35 * dpr; ctx.shadowOffsetX = w * 0.1 * dpr; ctx.shadowOffsetY = w * 0.14 * dpr; }
+    ctx.drawImage(off, 0, 0, W, HGT); ctx.restore();
   };
-  if (away < 0.3 && st.next && Math.abs(st.next.c - st.pose.c) > w * 0.6) layer(st.next, col, null, 0.6);
-  layer(st.pose, col, hand === 'R' ? '#6b4e22' : '#22505b', 0.8 - 0.5 * away);
+  if (away < 0.3 && st.next && Math.abs(st.next.c - st.pose.c) > w * 0.6) layer(0.65, false, () => {
+    const parts = handShape(st.next, dir).parts;
+    octx.lineJoin = 'round'; octx.strokeStyle = col; octx.lineWidth = 4;
+    for (const p of parts) octx.stroke(p);
+    octx.globalCompositeOperation = 'destination-out';
+    for (const p of parts) octx.fill(p);
+  });
+  const shape = handShape(st.pose, dir);
+  layer(0.94 - 0.64 * away, true, () => paintHand(octx, shape, hand, st));
   if (away > 0.3) return;
-  const r = Math.max(6, w * 0.3);
+  const r = Math.max(6, shape.u * 0.3);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `700 ${Math.max(10, r * 1.25)}px system-ui, sans-serif`;
   for (let f = 1; f <= 5; f++) {
-    const t = st.pose.tip[f], on = st.down.has(f);
-    if (on) { ctx.fillStyle = col; ctx.beginPath(); ctx.arc(t.x, t.y, r * 1.1, 0, 7); ctx.fill(); }
-    else if (st.soon.has(f)) { ctx.fillStyle = '#14110f'; ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, w * 0.09); ctx.beginPath(); ctx.arc(t.x, t.y, r * 1.1, 0, 7); ctx.fill(); ctx.stroke(); }
-    ctx.fillStyle = on ? '#14110f' : st.soon.has(f) ? '#fff' : 'rgba(255,255,255,.45)';
-    ctx.fillText(f, t.x, t.y + 0.5);
+    const [x, y] = shape.fingers[f].point(f === 1 ? 0.82 : 0.6), on = st.down.has(f), soon = st.soon.has(f);
+    if (on || soon) {
+      ctx.beginPath(); ctx.arc(x, y, r * 1.1, 0, 7);
+      ctx.fillStyle = on ? col : '#14110f'; ctx.strokeStyle = on ? '#14110f' : col; ctx.lineWidth = on ? 1.5 : Math.max(2, w * 0.09);
+      ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = on ? '#14110f' : soon ? '#fff' : cfg.skin === 'dark' ? 'rgba(255,255,255,.75)' : 'rgba(40,20,10,.7)';
+    ctx.fillText(f, x, y + 0.5);
   }
 }
 function draw(now) {
@@ -1380,7 +1476,7 @@ cv.addEventListener('pointerdown', e => {
 });
 for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { if (pointers.has(e.pointerId)) { noteOff(pointers.get(e.pointerId)); pointers.delete(e.pointerId); } });
 
-$('handSize').value = String(cfg.handSize); $('volume').value = cfg.volume; $('mySound').checked = cfg.mySound;
+$('handSize').value = String(cfg.handSize); $('skin').value = cfg.skin; $('volume').value = cfg.volume; $('mySound').checked = cfg.mySound;
 $('names').checked = cfg.names; $('holdRepeats').checked = cfg.holdRepeats; $('practice').value = cfg.practice;
 syncKeys(); syncToggles(); refreshInputs();
 demo('ode');
