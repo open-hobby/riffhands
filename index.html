@@ -37,6 +37,9 @@ button[aria-pressed=true]::before { content: "✓ "; }
 #clock { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
 label.inline { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
 label.inline select { color: var(--ivory); }
+#partsBar { padding: 8px 16px; background: #2b2420; border-bottom: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+#pickR { border-color: var(--right); } #pickL { border-color: var(--left); }
+#partsBar select { max-width: 220px; }
 #notice { padding: 8px 16px; background: #47301a; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
 #sheet { position: relative; flex: none; overflow: hidden; background: #fbf7ee; color: #1b1613; }
 #strip { position: absolute; left: 0; top: 0; will-change: transform; }
@@ -95,6 +98,12 @@ body.drop #stage::after { content: "Drop the MIDI file here"; position: absolute
   </select></label>
 </div>
 <div id="notice" role="status" hidden><span id="noticeText"></span><button id="noticeFix" hidden></button><button id="noticeClose">Dismiss</button></div>
+<div id="partsBar" role="group" aria-label="Choose which instrument each hand plays" hidden>
+  <span id="partsInfo"></span>
+  <label class="inline">Right hand plays <select id="pickR"></select></label>
+  <label class="inline">Left hand plays <select id="pickL"></select></label>
+  <button id="allParts">All parts</button><button id="hideParts">Hide</button>
+</div>
 <div id="sheet" role="img" aria-label="Sheet music for the song, moving with playback" hidden>
   <div id="strip"></div><div id="sheetHead"></div><div id="playhead"></div>
 </div>
@@ -308,24 +317,27 @@ const Core = (() => {
     const length = Math.max(1, pitched.reduce((m, p) => p.notes.reduce((a, n) => Math.max(a, n.end), m), 0) / 2);
     const cover = p => { const s = new Set(); for (const n of p.notes) for (let k = Math.floor(n.t / 2); k * 2 < n.end; k++) s.add(k); return s.size / length; };
     const info = pitched.map(p => ({ p, cover: cover(p), mean: mean(p), piano: p.program === undefined || p.program < 8 }));
-    // The best two parts for two hands: they play most of the song, one high and one low.
-    const pick = (highs, lows) => {
-      let best = -Infinity, pair = null;
-      for (const a of highs) for (const b of lows) if (a !== b && (highs !== lows || a.mean >= b.mean)) {
-        const score = a.cover + b.cover + Math.max(-24, Math.min(24, a.mean - b.mean)) * 0.015;
-        if (score > best) { best = score; pair = [a.p, b.p]; }
-      }
-      return pair;
+    // Studio-style copies of a track, a few milliseconds late, would only echo what you play: switch them off.
+    const twin = (a, b) => {
+      if (Math.abs(a.notes.length - b.notes.length) > a.notes.length * 0.05) return false;
+      const seen = new Set();
+      for (const n of a.notes) for (const d of [-1, 0, 1]) seen.add(n.pitch + ':' + (Math.round(n.t * 20) + d));
+      return b.notes.filter(n => seen.has(n.pitch + ':' + Math.round(n.t * 20))).length > b.notes.length * 0.95;
     };
-    const pianos = info.filter(i => i.piano), pianoSong = pianos.some(i => i.cover >= 0.5);
-    const sung = info.filter(i => /\b(voice|vocals?|vox|melod(y|ie|ia)|lead|singer|sing|gesang|chant|canto)\b/i.test(i.p.name.replace(/[_\d]/g, ' ')) && !/\b(back|backing|harmony|choir|guitar|gtr)\b/i.test(i.p.name.replace(/[_\d]/g, ' ')) && i.cover >= 0.2);
-    if (sung.length && info.length > sung.length && !(pianoSong && pianos.length > 1)) {
-      const [a, b] = pick(sung, info.filter(i => !sung.includes(i)));
-      a.role = 'R'; b.role = 'L';
-      return;
+    const unique = [];
+    for (const i of info) if (unique.some(u => twin(u.p, i.p))) i.p.role = 'off'; else unique.push(i);
+    // The best two parts for two hands: they play most of the song, one high and one low. A sung
+    // melody gets a small bonus, but a part that carries the song from the start still wins.
+    const sung = i => /\b(voice|vocals?|vox|melod(y|ie|ia)|lead|singer|sing|gesang|chant|canto)\b/i.test(i.p.name.replace(/[_\d]/g, ' ')) ? 0.1 : 0;
+    const pianos = unique.filter(i => i.piano), from = pianos.some(i => i.cover >= 0.5) ? pianos : unique;
+    let c = from.map(i => i.p);
+    if (c.length > 2) {
+      let best = -Infinity;
+      for (const a of from) for (const b of from) if (a !== b && a.mean >= b.mean) {
+        const score = a.cover + sung(a) + b.cover + Math.min(24, a.mean - b.mean) * 0.015;
+        if (score > best) { best = score; c = [a.p, b.p]; }
+      }
     }
-    let c = (pianoSong ? pianos : info).map(i => i.p);
-    if (c.length > 2) { const from = pianoSong ? pianos : info; c = pick(from, from); }
     if (c.length === 1) c[0].role = 'auto';
     else if (c.length === 2) { c.sort((a, b) => mean(b) - mean(a)); c[0].role = 'R'; c[1].role = 'L'; }
   }
@@ -791,11 +803,7 @@ function loadSong(s, name) {
   rebuild(false);
   resetScore();
   renderParts();
-  const names = role => song.parts.filter(p => p.role === role).map(p => p.name).join(', ');
-  if ($('notice').hidden && song.parts.some(p => p.role === 'backing') && names('R') && names('L')) {
-    notice(`This song has ${song.parts.length} parts. Right hand: ${names('R')}. Left hand: ${names('L')}. The computer plays the rest.`,
-      { label: 'Choose parts', run() { hideNotice(); showSettings(true); $('parts').scrollIntoView({ block: 'center' }); const s = $('parts').querySelector('select'); if (s) s.focus({ preventScroll: true }); } });
-  }
+  $('partsBar').hidden = song.parts.filter(p => p.ch !== 9).length < 3;
 }
 function checkRange() {
   const ps = notes.filter(n => n.hand === 'R' || n.hand === 'L').map(n => n.pitch);
@@ -987,14 +995,34 @@ function syncKeys() {
   $('count').value = cfg.count; $('low').value = cfg.low;
   $('size').value = PRESETS[cfg.count] === cfg.low ? String(cfg.count) : 'custom';
 }
+/* Give one hand another instrument. The hands swap if it was the other hand's. */
+function pickPart(role, id) {
+  const next = song.parts.find(p => p.id === id), other = role === 'R' ? 'L' : 'R';
+  const mine = song.parts.filter(p => p.role === role || p.role === 'auto');
+  const swap = next && next.role === other;
+  for (const p of mine) p.role = swap ? other : 'backing';
+  if (next) next.role = role;
+  rebuild(); renderParts();
+}
+$('pickR').onchange = e => pickPart('R', e.target.value);
+$('pickL').onchange = e => pickPart('L', e.target.value);
+$('hideParts').onclick = () => { $('partsBar').hidden = true; };
+$('allParts').onclick = () => { showSettings(true); $('parts').scrollIntoView({ block: 'center' }); const s = $('parts').querySelector('select'); if (s) s.focus({ preventScroll: true }); };
 function renderParts() {
+  const pitched = song.parts.filter(p => p.ch !== 9);
+  $('partsInfo').textContent = `This song has ${song.parts.length} instruments. The computer plays the others.`;
+  for (const role of ['R', 'L']) {
+    const now = song.parts.filter(p => p.role === role), sel = $('pick' + role);
+    sel.replaceChildren(new Option(now.length > 1 ? 'Several' : 'Nothing', ''), ...pitched.map(p => new Option(p.name, p.id)));
+    sel.value = now.length === 1 ? now[0].id : '';
+  }
   $('parts').replaceChildren(...song.parts.map(p => {
     const row = document.createElement('label'), name = document.createElement('span'), sel = document.createElement('select');
     row.className = 'row'; name.className = 'name';
     name.textContent = p.name + (p.ch === 9 ? ' (drums)' : '');
     for (const [v, l] of [['R', 'Right hand'], ['L', 'Left hand'], ['auto', 'Split between hands'], ['backing', 'Computer plays'], ['off', 'Off']]) sel.add(new Option(l, v));
     sel.value = p.role;
-    sel.onchange = () => { p.role = sel.value; rebuild(); };
+    sel.onchange = () => { p.role = sel.value; rebuild(); renderParts(); };
     row.append(name, sel);
     return row;
   }));
