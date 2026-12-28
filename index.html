@@ -114,6 +114,9 @@ body.drop #stage::after { content: "Drop the MIDI file here"; position: absolute
     <h2>Song</h2>
     <label class="row"><span>Shift by octaves</span><select id="octave"></select></label>
     <div id="parts"></div>
+    <h2>Wait for me</h2>
+    <label class="row"><span>Holding a key counts for repeated notes</span><input id="holdRepeats" type="checkbox"></label>
+    <p class="hint">When the same note comes twice in a row, you can keep the key down instead of pressing it again.</p>
     <h2>Hands</h2>
     <label class="row"><span>Hand size</span><select id="handSize"><option value="0.88">Small</option><option value="1">Medium</option><option value="1.12">Large</option></select></label>
     <p class="hint">Changes how far the suggested fingering will stretch.</p>
@@ -597,7 +600,7 @@ const COLOR = { R: '#f2b13c', L: '#57c3d8', good: '#6fd08c', bad: '#ff6b5e' };
 const PRESETS = { 25: 48, 32: 41, 37: 48, 49: 36, 54: 36, 61: 36, 73: 28, 76: 28, 88: 21 };
 const { isBlack, noteName } = Core;
 
-const cfg = Object.assign({ count: 88, low: 21, handSize: 1, volume: 0.7, mySound: true, names: false, wait: false, hands: true, sheet: false, practice: 'both', input: 'all' }, (() => {
+const cfg = Object.assign({ count: 88, low: 21, handSize: 1, volume: 0.7, mySound: true, names: false, wait: false, hands: true, sheet: false, holdRepeats: false, practice: 'both', input: 'all' }, (() => {
   try { return JSON.parse(localStorage.getItem('piano-practice')) || {}; } catch { return {}; }
 })());
 const save = () => { try { localStorage.setItem('piano-practice', JSON.stringify(cfg)); } catch {} };
@@ -679,6 +682,7 @@ function rebuild(keepTime = true) {
   const before = new Map();
   for (const n of notes) if (n.hand === 'R' || n.hand === 'L') {
     const o = before.get(n.pitch);
+    n.again = !!o && o.hand === n.hand && o.end > n.t - 0.3;
     if (o && o.end > n.t - 0.12) { o.cut = true; o.show = Math.min(o.end, n.t); }
     before.set(n.pitch, n);
   }
@@ -779,7 +783,12 @@ function update(dt) {
   if (catchUp > next) next = Math.min(catchUp, time + Math.max(dt * speed * 2, (catchUp - time) * 0.3));
   const step = cfg.wait ? steps[stepIdx] : null;
   waiting = false;
-  if (step && next >= step.t) { next = Math.max(time, step.t); waiting = true; }
+  if (step && next >= step.t) {
+    next = Math.max(time, step.t);
+    // Optional: a key still held from the same note just before counts as playing it again.
+    if (cfg.holdRepeats) for (const n of step.notes) if (n.again && held.get(n.pitch) === 'good') n.hit = true;
+    if (step.notes.every(n => n.hit)) stepIdx++; else waiting = true;
+  }
   time = next;
   while (soundIdx < notes.length && notes[soundIdx].t < time) {
     const n = notes[soundIdx++];
@@ -916,6 +925,7 @@ $('octave').onchange = e => { octave = +e.target.value; rebuild(); };
 $('handSize').onchange = e => { cfg.handSize = +e.target.value; save(); rebuild(); };
 $('volume').oninput = e => { cfg.volume = +e.target.value; if (master) master.gain.value = cfg.volume; save(); };
 $('mySound').onchange = e => { cfg.mySound = e.target.checked; save(); };
+$('holdRepeats').onchange = e => { cfg.holdRepeats = e.target.checked; save(); };
 $('names').onchange = e => { cfg.names = e.target.checked; save(); };
 $('practice').onchange = e => { cfg.practice = e.target.value; save(); rebuild(); };
 $('speed').onchange = e => { speed = +e.target.value; };
@@ -1358,7 +1368,7 @@ cv.addEventListener('pointerdown', e => {
 for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { if (pointers.has(e.pointerId)) { noteOff(pointers.get(e.pointerId)); pointers.delete(e.pointerId); } });
 
 $('handSize').value = String(cfg.handSize); $('volume').value = cfg.volume; $('mySound').checked = cfg.mySound;
-$('names').checked = cfg.names; $('practice').value = cfg.practice;
+$('names').checked = cfg.names; $('holdRepeats').checked = cfg.holdRepeats; $('practice').value = cfg.practice;
 syncKeys(); syncToggles(); refreshInputs();
 demo('ode');
 if (navigator.permissions && navigator.requestMIDIAccess) navigator.permissions.query({ name: 'midi' }).then(p => { if (p.state === 'granted') connect(); }).catch(() => {});
