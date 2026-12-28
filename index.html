@@ -600,14 +600,14 @@ const COLOR = { R: '#f2b13c', L: '#57c3d8', good: '#6fd08c', bad: '#ff6b5e' };
 const PRESETS = { 25: 48, 32: 41, 37: 48, 49: 36, 54: 36, 61: 36, 73: 28, 76: 28, 88: 21 };
 const { isBlack, noteName } = Core;
 
-const cfg = Object.assign({ count: 88, low: 21, handSize: 1, volume: 0.7, mySound: true, names: false, wait: false, hands: true, sheet: false, holdRepeats: false, practice: 'both', input: 'all' }, (() => {
+const cfg = Object.assign({ count: 88, low: 21, handSize: 1, volume: 0.7, mySound: true, names: false, speed: 1, wait: true, hands: true, sheet: false, holdRepeats: false, practice: 'both', input: 'all' }, (() => {
   try { return JSON.parse(localStorage.getItem('piano-practice')) || {}; } catch { return {}; }
 })());
 const save = () => { try { localStorage.setItem('piano-practice', JSON.stringify(cfg)); } catch {} };
 
 let song = null, octave = 0;
 let notes = [], steps = [], handEvents = { R: [], L: [] }, duration = 0;
-let time = 0, playing = false, waiting = false, speed = 1, stepIdx = 0, soundIdx = 0, catchUp = 0;
+let time = 0, playing = false, waiting = false, speed = cfg.speed, stepIdx = 0, soundIdx = 0, catchUp = 0;
 let good = 0, wrong = 0, detecting = null;
 const held = new Map();                    // pitch -> 'good' | 'bad' | 'plain'
 const high = () => cfg.low + cfg.count - 1;
@@ -910,7 +910,7 @@ $('size').append(...Object.keys(PRESETS).map(k => new Option(k + ' keys', k)), n
 for (let p = 0; p <= 116; p++) $('low').add(new Option(noteName(p), p));
 for (let o = -3; o <= 3; o++) $('octave').add(new Option(o === 0 ? 'None' : (o > 0 ? '+' : '−') + Math.abs(o), o));
 for (const s of [25, 40, 50, 60, 70, 80, 90, 100, 125, 150]) $('speed').add(new Option(s + '%', s / 100));
-$('speed').value = '1';
+$('speed').value = String(cfg.speed);
 $('size').onchange = e => { const v = e.target.value; if (v !== 'custom') setKeys(+v, PRESETS[v]); };
 $('count').onchange = e => setKeys(+e.target.value, cfg.low);
 $('low').onchange = e => setKeys(cfg.count, +e.target.value);
@@ -928,7 +928,7 @@ $('mySound').onchange = e => { cfg.mySound = e.target.checked; save(); };
 $('holdRepeats').onchange = e => { cfg.holdRepeats = e.target.checked; save(); };
 $('names').onchange = e => { cfg.names = e.target.checked; save(); };
 $('practice').onchange = e => { cfg.practice = e.target.value; save(); rebuild(); };
-$('speed').onchange = e => { speed = +e.target.value; };
+$('speed').onchange = e => { speed = cfg.speed = +e.target.value; save(); };
 $('file').onchange = e => { openFile(e.target.files[0]); e.target.value = ''; };
 $('demo').onchange = e => { if (e.target.value) demo(e.target.value); e.target.value = ''; };
 $('connect').onclick = connect;
