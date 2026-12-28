@@ -125,7 +125,9 @@ body.drop #stage::after { content: "Drop the MIDI file here"; position: absolute
     <div id="parts"></div>
     <h2>Wait for me</h2>
     <label class="row"><span>Holding a key counts for repeated notes</span><input id="holdRepeats" type="checkbox"></label>
-    <p class="hint">When the same note comes twice in a row, you can keep the key down instead of pressing it again.</p>
+    <p class="hint">When the same note comes twice in a row, you can keep the key down instead of pressing it again. If you let go, press it again.</p>
+    <label class="row"><span>Long notes must be held down</span><input id="holdLong" type="checkbox"></label>
+    <p class="hint">If you let go of a long note too early, the song waits until you press it again. The sustain pedal also counts as holding.</p>
     <h2>Hands</h2>
     <label class="row"><span>Hand size</span><select id="handSize"><option value="0.88">Small</option><option value="1">Medium</option><option value="1.12">Large</option></select></label>
     <p class="hint">Changes how far the suggested fingering will stretch.</p>
@@ -134,6 +136,7 @@ body.drop #stage::after { content: "Drop the MIDI file here"; position: absolute
     <label class="row"><span>Volume</span><input id="volume" type="range" min="0" max="1" step="0.01"></label>
     <label class="row"><span>Play sound for keys I press</span><input id="mySound" type="checkbox"></label>
     <p class="hint">Turn this off if your piano makes its own sound.</p>
+    <label class="row"><span>Chord names on the falling notes</span><input id="chords" type="checkbox"></label>
     <label class="row"><span>Note names on all white keys</span><input id="names" type="checkbox"></label>
   </aside>
 </main>
@@ -491,6 +494,69 @@ const Core = (() => {
     return events.map(({ t, end, notes }) => ({ t, end, notes }));
   }
 
+  /* ----- Chord names ----- */
+  const CHORDS = [['', [0,4,7]], ['m', [0,3,7]], ['7', [0,4,7,10]], ['maj7', [0,4,7,11]], ['m7', [0,3,7,10]], ['7', [0,4,10]], ['maj7', [0,4,11]], ['m7', [0,3,10]],
+    ['dim', [0,3,6]], ['aug', [0,4,8]], ['sus4', [0,5,7]], ['sus2', [0,2,7]], ['6', [0,4,7,9]], ['m6', [0,3,7,9]], ['m7♭5', [0,3,6,10]], ['dim7', [0,3,6,9]],
+    ['add9', [0,2,4,7]], ['m(add9)', [0,2,3,7]], ['7sus4', [0,5,7,10]], ['9', [0,2,4,7,10]], ['maj9', [0,2,4,7,11]], ['m9', [0,2,3,7,10]], ['m(maj7)', [0,3,7,11]]];
+  /* Names a set of pitches if together they are exactly one chord, otherwise null. */
+  function chordName(pitches, sf) {
+    const bass = Math.min(...pitches) % 12, pcs = [...new Set(pitches.map(p => p % 12))];
+    if (pcs.length < 3 || pcs.length > 5) return null;
+    let best = null;
+    for (const root of pcs) {
+      const key = pcs.map(p => (p - root + 12) % 12).sort((a, b) => a - b).join();
+      const i = CHORDS.findIndex(c => c[1].join() === key);
+      if (i < 0) continue;
+      const rank = i + (root === bass ? 0 : 12);                   // the lowest note is usually the root
+      if (!best || rank < best.rank) best = { rank, root, kind: CHORDS[i][0] };
+    }
+    if (!best) return null;
+    const letter = pc => { const k = spell(60 + pc, sf).key.split('/')[0]; return k[0].toUpperCase() + k.slice(1).replace(/#/g, '♯').replace(/b/g, '♭'); };
+    return letter(best.root) + best.kind + (best.root === bass ? '' : '/' + letter(bass));
+  }
+  /* Finds chords in what both hands play: [{t, end, name, low, high}]. Notes that sound together come
+     first; a bar (or half bar) that only spells out one chord note by note is named as well. */
+  function findChords(notes, measures) {
+    const all = measures.length && measures.every(m => !m.sf) ? guessKey(notes) : null;
+    const keyAt = t => { if (all !== null) return all; let k = 0; for (const m of measures) { if (m.t > t + 1e-6) break; k = m.sf; } return k; };
+    const out = [];
+    let ring = [], last = null;
+    const add = (ns, name, t) => { last = { t, end: Math.max(...ns.map(n => n.end)), name, low: Math.min(...ns.map(n => n.pitch)), high: Math.max(...ns.map(n => n.pitch)) }; out.push(last); };
+    for (const g of group(notes, 0.05)) {
+      const t = g[0].t;
+      ring = ring.filter(n => n.end > t + 0.2);                      // ignore notes just fading into the next chord
+      const active = last && ring.some(n => n.t >= last.t - 0.05 && n.t < last.t + 0.05);
+      ring.push(...g);
+      if (g.length < 2 && active) continue;                        // a melody note over a chord already named
+      const sf = keyAt(t), left = ring.filter(n => n.hand === 'L'), right = ring.filter(n => n.hand === 'R');
+      for (const ns of [ring, g, left, right]) {
+        const name = ns.length >= 3 ? chordName(ns.map(n => n.pitch), sf) : null;
+        if (!name) continue;
+        const struck = g.filter(n => ns.includes(n)).length;
+        if (!struck) break;
+        if (struck < 3 && last && t - last.t < 2.5) {              // single notes colouring the same chord: not a new one
+          const [, root, kind] = name.match(/^([A-G][♯♭]?)([^/]*)/), [, root0, kind0] = last.name.match(/^([A-G][♯♭]?)([^/]*)/);
+          if (root === root0 && (kind === kind0 || (kind !== '' && kind !== 'm'))) break;
+        }
+        add(ns, name, t);
+        break;
+      }
+    }
+    const broken = [];
+    const spelled = (a, b) => {
+      if (out.some(c => c.t >= a - 0.05 && c.t < b - 0.05)) return true;
+      const ns = notes.filter(n => n.t >= a - 0.03 && n.t < b - 0.03);
+      const name = ns.length >= 3 ? chordName(ns.map(n => n.pitch), keyAt(a)) : null;
+      if (name) broken.push({ t: ns[0].t, end: b, name, low: Math.min(...ns.map(n => n.pitch)), high: Math.max(...ns.map(n => n.pitch)), broken: true });
+      return !!name;
+    };
+    measures.forEach((m, i) => {
+      const next = measures[i + 1], end = next ? next.t : m.t + (i ? m.t - measures[i - 1].t : 2);
+      if (!spelled(m.t, end)) { const mid = (m.t + end) / 2; spelled(m.t, mid); spelled(mid, end); }
+    });
+    return out.concat(broken).sort((a, b) => a.t - b.t);
+  }
+
   /* Moments the player has to act. t is the last onset so rolled chords are complete. */
   function makeSteps(notes) {
     return group(notes, 0.05).map(g => ({ t: g[g.length - 1].t, notes: g }));
@@ -648,7 +714,7 @@ const Core = (() => {
     }
     return { octave: best, missing: pitches.length - score };
   }
-  return { isBlack, noteName, parseMidi, splitHands, untangle, notate, spell, fingering, makeSteps, bestOctave };
+  return { isBlack, noteName, parseMidi, splitHands, untangle, notate, spell, chordName, findChords, fingering, makeSteps, bestOctave };
 })();
 </script>
 
@@ -658,8 +724,12 @@ const COLOR = { R: '#f2b13c', L: '#57c3d8', good: '#6fd08c', bad: '#ff6b5e' };
 const PRESETS = { 25: 48, 32: 41, 37: 48, 49: 36, 54: 36, 61: 36, 73: 28, 76: 28, 88: 21 };
 const { isBlack, noteName } = Core;
 
-const cfg = Object.assign({ count: 88, low: 21, handSize: 1, skin: 'medium', volume: 0.7, mySound: true, names: false, speed: 1, wait: true, hands: true, sheet: false, holdRepeats: false, practice: 'both', input: 'all' }, (() => {
-  try { return JSON.parse(localStorage.getItem('piano-practice')) || {}; } catch { return {}; }
+const cfg = Object.assign({ count: 88, low: 21, handSize: 1, skin: 'medium', volume: 0.7, mySound: true, names: false, speed: 1, wait: true, hands: true, sheet: false, holdRepeats: true, holdLong: true, chords: true, practice: 'both', input: 'all' }, (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem('piano-practice')) || {};
+    if (!('holdLong' in saved)) delete saved.holdRepeats;          // its default changed to on
+    return saved;
+  } catch { return {}; }
 })());
 const save = () => { try { localStorage.setItem('piano-practice', JSON.stringify(cfg)); } catch {} };
 
@@ -667,6 +737,7 @@ let song = null, octave = 0;
 let notes = [], steps = [], handEvents = { R: [], L: [] }, duration = 0;
 let time = 0, playing = false, waiting = false, speed = cfg.speed, stepIdx = 0, soundIdx = 0, catchUp = 0;
 let good = 0, wrong = 0, detecting = null;
+let holding = [], pedal = false, chords = [];   // holding: long notes that must stay pressed
 const held = new Map();                    // pitch -> 'good' | 'bad' | 'plain'
 const high = () => cfg.low + cfg.count - 1;
 const inRange = p => p >= cfg.low && p <= high();
@@ -786,6 +857,7 @@ function rebuild(keepTime = true) {
     if (o && o.end > n.t - 0.12) { o.cut = true; o.show = Math.min(o.end, n.t); }
     before.set(n.pitch, n);
   }
+  chords = Core.findChords(notes.filter(n => n.hand === 'R' || n.hand === 'L'), song.measures);
   duration = notes.reduce((m, n) => Math.max(m, n.end), 0);
   steps = Core.makeSteps(notes.filter(practised));
   seek(keepTime ? time : startTime());
@@ -862,6 +934,7 @@ function seek(t) {
   silence();
   waiting = false; catchUp = time;
   for (const n of notes) { n.hit = n.t < time - 1e-6; n.played = false; }
+  holding = [];
   stepIdx = steps.findIndex(s => s.t >= time - 1e-6);
   if (stepIdx < 0) stepIdx = steps.length;
   // A rolled chord can start just before its step; make all of it playable again.
@@ -876,10 +949,32 @@ function play() {
   playing = true; $('play').textContent = 'Pause';
 }
 function pause() { playing = false; waiting = false; silence(); $('play').textContent = 'Play'; }
+/* A long note counts as held until shortly before its end, so there is time to move on. */
+const LONG = 0.8, holdEnd = n => n.end - Math.max(0.35, (n.end - n.t) * 0.25);
+const lost = () => holding.filter(n => n.up > 0.2);
+function eventAt(hand) {
+  const ev = handEvents[hand];
+  let lo = 0, hi = ev.length - 1;
+  while (lo < hi) { const m = (lo + hi + 1) >> 1; if (ev[m].t <= time + 1e-6) lo = m; else hi = m - 1; }
+  return ev[lo];
+}
+function checkHolding(dt) {
+  if (!cfg.wait || !cfg.holdLong) { holding = []; return; }
+  holding = holding.filter(n => {
+    if (time >= holdEnd(n)) return false;
+    // Only ask for what the hand can really keep down: the notes its fingering is still holding.
+    const e = time >= n.t && eventAt(n.hand);
+    return !e || e.t < n.t - 0.05 || e.notes.some(x => x.pitch === n.pitch);
+  });
+  for (const n of holding) n.up = held.has(n.pitch) || pedal || time < n.t ? 0 : (n.up || 0) + dt;
+}
+function keepHolding(n) { if (n.end - n.t >= LONG && !holding.includes(n)) { n.up = 0; holding.push(n); } }
 let scrollDir = 0;                         // +1 while Up is held, -1 while Down is held
 function update(dt) {
   if (scrollDir) { seek(time + scrollDir * dt * 3); return; }
   if (!playing) return;
+  checkHolding(dt);
+  if (lost().length) { waiting = false; return; }                  // a long note was let go: stand still
   let next = time + dt * speed;
   if (catchUp > next) next = Math.min(catchUp, time + Math.max(dt * speed * 2, (catchUp - time) * 0.3));
   const step = cfg.wait ? steps[stepIdx] : null;
@@ -887,7 +982,7 @@ function update(dt) {
   if (step && next >= step.t) {
     next = Math.max(time, step.t);
     // Optional: a key still held from the same note just before counts as playing it again.
-    if (cfg.holdRepeats) for (const n of step.notes) if (n.again && held.get(n.pitch) === 'good') n.hit = true;
+    if (cfg.holdRepeats) for (const n of step.notes) if (n.again && !n.hit && held.get(n.pitch) === 'good') { n.hit = true; if (heldByPiano.has(n.pitch)) keepHolding(n); }
     if (step.notes.every(n => n.hit)) stepIdx++; else waiting = true;
   }
   time = next;
@@ -897,17 +992,21 @@ function update(dt) {
   }
   if (time >= duration && !waiting) { time = duration; playing = false; $('play').textContent = 'Play again'; }
 }
+const heldByPiano = new Set();
 function noteOn(pitch, vel, fromMidi) {
   if (detecting && fromMidi) { detectKey(pitch); return; }
   let result = 'plain';
-  if (playing && cfg.wait) {
+  if (fromMidi) heldByPiano.add(pitch); else heldByPiano.delete(pitch);
+  const regained = playing && cfg.wait ? lost().filter(n => n.pitch === pitch) : [];
+  if (regained.length) { for (const n of regained) n.up = 0; result = 'good'; }
+  else if (playing && cfg.wait) {
     const step = steps[stepIdx];
     if (step && step.t - Math.max(time, catchUp) < 0.6) {
       const match = step.notes.filter(n => n.pitch === pitch);
       const fresh = match.some(n => !n.hit);
       if (match.length) {
         result = 'good';
-        if (fresh) { good++; for (const n of match) n.hit = true; }
+        if (fresh) { good++; for (const n of match) { n.hit = true; if (fromMidi) keepHolding(n); } }   // a mouse cannot hold several keys
         if (step.notes.every(n => n.hit)) { catchUp = Math.max(catchUp, step.t); stepIdx++; waiting = false; }
       } else { result = 'bad'; wrong++; }
     }
@@ -967,7 +1066,7 @@ function refreshInputs() {
   const active = inputs.filter(i => chosen === 'all' || i.id === chosen);
   for (const i of inputs) i.onmidimessage = active.includes(i) ? onMidi : null;
   const now = active.map(i => i.id).join();
-  if (now !== listening) { listening = now; for (const p of [...held.keys()]) noteOff(p); }
+  if (now !== listening) { listening = now; pedal = false; for (const p of [...held.keys()]) noteOff(p); }
   $('connect').textContent = active.length === 1 ? 'Connected: ' + (active[0].name || 'MIDI keyboard') : active.length ? active.length + ' keyboards connected' : midi ? 'No piano found' : 'Connect piano';
   if (active.length && $('notice').dataset.kind === 'midi') hideNotice();
 }
@@ -975,6 +1074,7 @@ function onMidi(e) {
   const [s, a, b] = e.data, kind = s >> 4;
   if (kind === 9 && b > 0) noteOn(a, b / 127, true);
   else if (kind === 8 || kind === 9) noteOff(a);
+  else if (kind === 11 && a === 64) pedal = b >= 64;
 }
 function detectKey(p) {
   if (detecting === 'low') { detecting = { low: p }; $('detectHint').textContent = `Lowest key is ${noteName(p)}. Now press your highest key.`; return; }
@@ -1048,6 +1148,7 @@ $('skin').onchange = e => { cfg.skin = e.target.value; save(); };
 $('volume').oninput = e => { cfg.volume = +e.target.value; if (master) master.gain.value = cfg.volume; save(); };
 $('mySound').onchange = e => { cfg.mySound = e.target.checked; save(); };
 $('holdRepeats').onchange = e => { cfg.holdRepeats = e.target.checked; save(); };
+for (const k of ['holdLong', 'chords']) $(k).onchange = e => { cfg[k] = e.target.checked; save(); };
 $('names').onchange = e => { cfg.names = e.target.checked; save(); };
 $('practice').onchange = e => { cfg.practice = e.target.value; save(); rebuild(); };
 $('speed').onchange = e => { speed = cfg.speed = +e.target.value; save(); };
@@ -1424,6 +1525,32 @@ function drawHand(st, away) {
     ctx.fillText(f, x, y + 0.5);
   }
 }
+/* Chord names ride on the ribbons, with a line joining the chord's lowest and highest notes. */
+function drawChords(ahead, pps) {
+  const size = Math.max(13, Math.min(19, w * 0.62));
+  ctx.save();
+  ctx.font = `700 ${size}px system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  let below = Infinity;
+  for (let i = 0; i < chords.length; i++) {
+    const c = chords[i];
+    if (c.t > time + ahead) break;
+    const next = chords[i + 1], until = Math.min(c.end, next ? next.t : Infinity);
+    if (until <= time) continue;
+    const a = keyAt.get(Math.max(cfg.low, c.low)), b = keyAt.get(Math.min(high(), c.high));
+    if (!a || !b) continue;
+    const y = Math.min(keyTop, keyTop - (c.t - time) * pps) - 24 - size * 0.6;
+    if (y > below - size * 1.9) continue;                          // no room above the previous name
+    below = y;
+    const wide = ctx.measureText(c.name).width + size * 1.1, tall = size * 1.55, x = Math.max(wide / 2 + 2, Math.min(W - wide / 2 - 2, (a.cx + b.cx) / 2));
+    ctx.strokeStyle = 'rgba(243,236,223,.55)'; ctx.lineWidth = 2; ctx.setLineDash(c.broken ? [4, 4] : []);
+    ctx.beginPath(); ctx.moveTo(a.cx, y); ctx.lineTo(b.cx, y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = '#f3ecdf'; ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(x - wide / 2, y - tall / 2, wide, tall, 6); else ctx.rect(x - wide / 2, y - tall / 2, wide, tall);
+    ctx.fill();
+    ctx.fillStyle = '#1b1613'; ctx.fillText(c.name, x, y + 1);
+  }
+  ctx.restore();
+}
 function draw(now) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#14110f'; ctx.fillRect(0, 0, W, HGT);
@@ -1458,9 +1585,12 @@ function draw(now) {
       ctx.fillText(n.finger, k.cx, Math.min(y1, keyTop) - 5);
     }
   }
+  if (cfg.chords) drawChords(ahead, pps);
   ctx.restore();
 
-  const pulse = waiting ? 0.7 + 0.3 * Math.sin(now / 180) : 1;
+  const dropped = playing ? lost() : [];
+  for (const n of dropped) lit.set(n.pitch, n);
+  const pulse = waiting || dropped.length ? 0.7 + 0.3 * Math.sin(now / 180) : 1;
   for (const black of [false, true]) for (const k of keys) {
     if (k.b !== black) continue;
     ctx.fillStyle = k.b ? '#1c1815' : '#f3ecdf';
@@ -1486,6 +1616,8 @@ const setText = (el, s) => { if (el.textContent !== s) el.textContent = s; };
 function describe() {
   if (detecting) return $('detectHint').textContent;
   const step = steps[stepIdx];
+  const gone = playing ? lost() : [];
+  if (gone.length) return 'Keep holding ' + [...new Set(gone.map(n => noteName(n.pitch)))].join(' + ');
   if (waiting && step) {
     const todo = [...new Map(step.notes.filter(n => !n.hit).map(n => [n.pitch, n])).values()].sort((a, b) => a.pitch - b.pitch);
     return 'Play ' + todo.map(n => noteName(n.pitch) + (held.has(n.pitch) ? ' again' : '') + (cfg.hands && n.finger ? ` (${n.hand === 'R' ? 'right' : 'left'} ${n.finger})` : '')).join(' + ');
@@ -1686,7 +1818,7 @@ cv.addEventListener('pointerdown', e => {
 for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { if (pointers.has(e.pointerId)) { noteOff(pointers.get(e.pointerId)); pointers.delete(e.pointerId); } });
 
 $('handSize').value = String(cfg.handSize); $('skin').value = cfg.skin; $('volume').value = cfg.volume; $('mySound').checked = cfg.mySound;
-$('names').checked = cfg.names; $('holdRepeats').checked = cfg.holdRepeats; $('practice').value = cfg.practice;
+$('names').checked = cfg.names; $('holdRepeats').checked = cfg.holdRepeats; $('holdLong').checked = cfg.holdLong; $('chords').checked = cfg.chords; $('practice').value = cfg.practice;
 syncKeys(); syncToggles(); refreshInputs();
 demo('ode');
 if (navigator.permissions && navigator.requestMIDIAccess) navigator.permissions.query({ name: 'midi' }).then(p => { if (p.state === 'granted') connect(); }).catch(() => {});
