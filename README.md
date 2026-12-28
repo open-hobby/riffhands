@@ -20,3 +20,5 @@ A MIDI piano trainer in one web page. Open a MIDI file, connect a MIDI keyboard,
 To use it offline, download `index.html` and open it in Chrome or Edge. Firefox-based browsers block MIDI for pages opened as a file.
 
 Sheet music is drawn by [VexFlow](https://github.com/0xfe/vexflow) (MIT licence, included in the page).
+
+Piano sound: [Salamander Grand Piano](https://archive.org/details/SalamanderGrandPianoV3) by Alexander Holm ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), a selection of notes as MP3.
