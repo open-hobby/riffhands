@@ -41,7 +41,7 @@ label.inline select { color: var(--ivory); }
 #pickR { border-color: var(--right); } #pickL { border-color: var(--left); }
 #partsBar select { max-width: 220px; }
 #notice { padding: 8px 16px; background: #47301a; display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; }
-#sheet { position: relative; flex: none; overflow: hidden; background: #fbf7ee; color: #1b1613; }
+#sheet { cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; position: relative; flex: none; overflow: hidden; background: #fbf7ee; color: #1b1613; }
 #strip { position: absolute; left: 0; top: 0; will-change: transform; }
 #strip > div { position: absolute; top: 0; }
 #sheet svg { display: block; overflow: visible; }
@@ -1124,9 +1124,17 @@ function checkHolding(dt) {
   for (const n of holding) n.up = held.has(n.pitch) || pedal || time < n.t ? 0 : (n.up || 0) + dt;
 }
 function keepHolding(n) { if (n.end - n.t >= LONG && !holding.includes(n)) { n.up = 0; holding.push(n); } }
+let glide = 0, drag = null;                // seconds still to scroll by wheel; a drag in progress
 let scrollDir = 0;                         // +1 while Up is held, -1 while Down is held
 function update(dt) {
   if (scrollDir) { seek(time + scrollDir * dt * 3); return; }
+  if (glide) {                                                     // ease towards where the wheel is heading
+    const by = Math.abs(glide) < 0.004 ? glide : glide * Math.min(1, dt * 18), was = time;
+    seek(time + by);
+    glide = Math.abs(time - was - by) > 1e-6 ? 0 : glide - by;     // stop at either end of the song
+    return;
+  }
+  if (drag) return;
   if (!playing) return;
   checkHolding(dt);
   if (lost().length) { waiting = false; return; }                  // a long note was let go: stand still
@@ -1959,6 +1967,7 @@ function updateSheet() {
   let k = 0;
   while (k < pts.length - 2 && pts[k + 1][0] <= time + 1e-6) k++;
   const [a, b] = [pts[k], pts[k + 1]], f = Math.max(0, Math.min(1, (time - a[0]) / Math.max(0.001, b[0] - a[0])));
+  sheet.rate = Math.max(0.001, b[0] - a[0]) / Math.max(4, (b[1] - a[1]) * SCALE);     // seconds per pixel here
   const px = (a[1] + (b[1] - a[1]) * f) * SCALE, left = sheet.headW + 61 - px;
   $('strip').style.transform = `translateX(${left.toFixed(2)}px)`;
   for (let i = lo; i < bars.length && bars[i].x * SCALE + left < W + 200; i++) drawMeasure(i);
@@ -1987,6 +1996,32 @@ cv.addEventListener('pointerdown', e => {
   cv.setPointerCapture(e.pointerId); pointers.set(e.pointerId, p); noteOn(p, 0.7, false);
 });
 for (const t of ['pointerup', 'pointercancel']) cv.addEventListener(t, e => { if (pointers.has(e.pointerId)) { noteOff(pointers.get(e.pointerId)); pointers.delete(e.pointerId); } });
+
+/* Scrolling through the song by wheel, touchpad or dragging: up and down over the falling notes, sideways over the sheet. */
+const fallRate = () => 3.5 / keyTop, sheetRate = () => sheet ? sheet.rate || 0.01 : 0.01;
+const wheelBy = (e, px, rate) => {
+  if (e.ctrlKey || e.metaKey) return;                              // leave zooming to the browser
+  e.preventDefault();
+  glide += px * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1) * rate;
+};
+cv.addEventListener('wheel', e => wheelBy(e, -e.deltaY, fallRate()), { passive: false });
+$('sheet').addEventListener('wheel', e => wheelBy(e, Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY, sheetRate()), { passive: false });
+function dragToScroll(el, axis, sign, rate, ok) {
+  el.addEventListener('pointerdown', e => {
+    if (drag || e.button || !ok(e)) return;
+    el.setPointerCapture(e.pointerId); glide = 0; el.style.cursor = 'grabbing';
+    drag = { id: e.pointerId, el, at: e[axis] };
+  });
+  el.addEventListener('pointermove', e => {
+    if (!drag || drag.el !== el) { if (el === cv) cv.style.cursor = ok(e) ? 'grab' : ''; return; }
+    if (e.pointerId !== drag.id) return;
+    const d = e[axis] - drag.at; drag.at = e[axis];
+    if (d) seek(time + sign * d * rate());
+  });
+  for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(t, e => { if (drag && drag.el === el && e.pointerId === drag.id) { drag = null; el.style.cursor = ''; } });
+}
+dragToScroll(cv, 'clientY', 1, fallRate, e => e.clientY - cv.getBoundingClientRect().top < keyTop - 4);
+dragToScroll($('sheet'), 'clientX', -1, sheetRate, () => true);
 
 $('handSize').value = String(cfg.handSize); $('skin').value = cfg.skin; $('volume').value = cfg.volume; $('mySound').checked = cfg.mySound;
 $('names').checked = cfg.names; $('holdRepeats').checked = cfg.holdRepeats; $('holdLong').checked = cfg.holdLong; $('chords').checked = cfg.chords; $('practice').value = cfg.practice;

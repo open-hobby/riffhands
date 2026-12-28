@@ -12,12 +12,14 @@ A MIDI piano trainer in one web page. Open a MIDI file, connect a MIDI keyboard,
 - **Blues and jazz**: 12-bar blues, shuffle, walking bass, licks, 2-5-1 and jazz blues, plus two **jams** where the computer plays the band and the keys that fit are marked
 - Practise both hands or one, at 25% to 150% speed
 
-| Key | Does |
+| Key or mouse | Does |
 | --- | --- |
 | Space | Play or pause, wherever you are on the page |
 | Enter | Use the selected button or setting |
 | Up / Down | Scroll forward / back (hold to keep going) |
 | Right / Left | Next / previous note |
+| Mouse wheel or drag, on the falling notes | Scroll up (forward) / down (back) |
+| Mouse wheel or drag, on the sheet | Scroll left / right |
 
 To use it offline, download `index.html` and open it in Chrome or Edge. Firefox-based browsers block MIDI for pages opened as a file.
 
