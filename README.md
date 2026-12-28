@@ -8,6 +8,7 @@ A MIDI piano trainer in one web page. Open a MIDI file, connect a MIDI keyboard,
 - **Wait for me** stops the song until you play the right notes
 - Virtual hands with suggested fingering, on by default (**Show hands**, also in Settings)
 - **Show sheet** shows the written music above the falling notes
+- **Exercises** has eleven short two-hand coordination exercises for beginners, easiest first
 - Practise both hands or one, at 25% to 150% speed
 
 | Key | Does |

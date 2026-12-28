@@ -78,8 +78,10 @@ body.drop #stage::after { content: "Drop the MIDI file here"; position: absolute
 <header class="bar">
   <h1 id="song"></h1>
   <span class="file primary">Open MIDI file<input id="file" type="file" accept=".mid,.midi,.kar,.rmi,audio/midi" aria-label="Open MIDI file"></span>
-  <select id="demo" aria-label="Load a demo">
-    <option value="">Demos</option><option value="ode">Ode to Joy</option><option value="scale">C major scale</option>
+  <select id="demo" aria-label="Load an exercise or a song">
+    <option value="">Exercises</option>
+    <optgroup label="Two hands together, easiest first" id="exercises"></optgroup>
+    <optgroup label="More"><option value="scale">C major scale</option><option value="ode">Ode to Joy</option></optgroup>
   </select>
   <button id="connect">Connect piano</button>
   <button id="openSettings" aria-expanded="false" aria-controls="settings">Settings</button>
@@ -361,30 +363,48 @@ const Core = (() => {
     return out;
   }
 
-  /* Give each note a hand, keeping each hand's reach and movement small. */
+  /* Give each note a hand, keeping each hand's reach and movement small and the hands uncrossed,
+     also with keys that are still down or were just played. Looks ahead by carrying the most
+     promising divisions along (a beam search) instead of settling each chord on its own.
+     Notes marked fix keep their hand; the rest are placed around them. */
   function splitHands(notes, keep = () => false, middle = 60) {
-    let L = { c: middle - 12, held: [] }, R = { c: middle + 7, held: [] };
-    for (const g of group(notes, 0.035)) {
-      const fixed = keep(g), s = g.slice().sort((a, b) => a.pitch - b.pitch), t = g[0].t;
-      for (const h of [L, R]) h.held = h.held.filter(n => n.end > t + 0.1);
-      const handCost = (h, ns, away) => {
-        if (!ns.length) return 0;
-        const ps = ns.map(n => n.pitch), all = ps.concat(h.held.map(n => n.pitch));
-        const span = Math.max(...all) - Math.min(...all), mid = ps.reduce((a, b) => a + b, 0) / ps.length;
-        return Math.max(0, span - 12) * 3 + Math.max(0, ns.length - 5) * 10 + Math.abs(mid - h.c) * 0.12
-          + ps.reduce((a, p) => a + Math.max(0, away(p)) * 0.25, 0);
-      };
-      let best = Infinity, cut = 0;
-      if (!fixed) for (let k = 0; k <= s.length; k++) {
-        const cost = handCost(L, s.slice(0, k), p => p - middle) + handCost(R, s.slice(k), p => middle - p);
-        if (cost < best) { best = cost; cut = k; }
+    const start = c => ({ c, near: [] });                          // near: notes held or played in the last second
+    let beam = [{ cost: 0, L: start(middle - 12), R: start(middle + 7), low: null, prev: null }];
+    const groups = group(notes, 0.035).map(g => g.slice().sort((a, b) => a.pitch - b.pitch));
+    for (const s of groups) {
+      const t = Math.min(...s.map(n => n.t)), fixed = keep(s), next = [], free = s.filter(n => !n.fix), set = s.filter(n => n.fix);
+      const cuts = fixed ? [null] : Array.from({ length: free.length + 1 }, (_, k) => k);
+      for (const b of beam) {
+        const L = b.L.near.filter(n => n.end > t - 1), R = b.R.near.filter(n => n.end > t - 1);
+        const handCost = (c, near, ns, away) => {
+          if (!ns.length) return 0;
+          const ps = ns.map(n => n.pitch), all = ps.concat(near.filter(n => n.end > t + 0.1).map(n => n.pitch));
+          const span = Math.max(...all) - Math.min(...all), mid = ps.reduce((a, p) => a + p, 0) / ps.length;
+          return Math.max(0, span - 12) * 3 + Math.max(0, all.length - 5) * 10 + Math.abs(mid - c) * 0.12
+            + ps.reduce((a, p) => a + Math.max(0, away(p)) * 0.25, 0);
+        };
+        // Reaching past the other hand: bad while its key is down, awkward shortly afterwards.
+        const cross = (ns, other, dir) => {
+          let c = 0;
+          for (const n of ns) for (const o of other) {
+            const d = (n.pitch - o.pitch) * dir;
+            if (d < 0) continue;
+            c += o.end > t + 0.05 ? 8 + d * 0.3 : (d ? 1.5 : 2.5) * Math.max(0, 1 - (t - o.end));
+          }
+          return c;
+        };
+        for (const k of cuts) {
+          const l = fixed ? s.filter(n => n.hand === 'L') : free.slice(0, k).concat(set.filter(n => n.hand === 'L')), r = fixed ? s.filter(n => n.hand === 'R') : free.slice(k).concat(set.filter(n => n.hand === 'R'));
+          const cost = b.cost + (fixed ? 0 : handCost(b.L.c, L, l, p => p - middle) + handCost(b.R.c, R, r, p => middle - p) + cross(l, R, 1) + cross(r, L, -1));
+          const go = (c, near, ns) => ({ c: ns.length ? c * 0.4 + 0.6 * ns.reduce((a, n) => a + n.pitch, 0) / ns.length : c, near: near.concat(ns) });
+          next.push({ cost, make: () => [go(b.L.c, L, l), go(b.R.c, R, r)], low: k, prev: b });
+        }
       }
-      if (!fixed) s.forEach((n, i) => n.hand = i < cut ? 'L' : 'R');
-      for (const [h, ns] of [[L, s.filter(n => n.hand === 'L')], [R, s.filter(n => n.hand === 'R')]]) if (ns.length) {
-        h.c = h.c * 0.4 + 0.6 * ns.reduce((a, n) => a + n.pitch, 0) / ns.length;
-        h.held.push(...ns);
-      }
+      next.sort((a, b) => a.cost - b.cost);
+      beam = next.slice(0, 24).map(({ cost, make, low, prev }) => { const [L, R] = make(); return { cost, L, R, low, prev }; });
     }
+    for (let b = beam[0], i = groups.length - 1; i >= 0; i--, b = b.prev)
+      if (b.low !== null) groups[i].filter(n => !n.fix).forEach((n, j) => n.hand = j < b.low ? 'L' : 'R');
   }
 
   /* Split on request: both hands must get a real share, so an instrument that lies mostly on one
@@ -393,7 +413,7 @@ const Core = (() => {
     splitHands(notes);
     const right = notes.filter(n => n.hand === 'R').length / (notes.length || 1);
     if (right >= 0.15 && right <= 0.85) return;
-    const ps = notes.map(n => n.pitch).sort((a, b) => a - b);
+    const ps = notes.filter(n => !n.fix).map(n => n.pitch).sort((a, b) => a - b);
     splitHands(notes, undefined, ps[ps.length >> 1]);
   }
 
@@ -488,6 +508,8 @@ const Core = (() => {
       }
       const ps = [...byPitch.keys()].sort((a, b) => sign * (a - b));
       const e = { t, g, ps, held, ends: byPitch, end: Math.max(...byPitch.values()), combos: COMBOS[ps.length] };
+      const want = new Map(g.filter(n => n.want).map(n => [n.pitch, n.want]));   // fingers an exercise asks for
+      if (want.size) { const ok = e.combos.filter(fs => ps.every((p, i) => !want.has(p) || fs[i] === want.get(p))); if (ok.length) e.combos = ok; }
       const ease = prev && t - prev.end > 0.5 ? 0.4 : 1;
       e.cost = []; e.from = [];
       e.combos.forEach((fs, i) => {
@@ -851,19 +873,20 @@ const silence = () => { for (const v of [...voices]) v.stop(); myVoices.clear();
 /* ---------- song ---------- */
 function rebuild(keepTime = true) {
   notes = [];
-  const auto = [], asked = [];                 // asked: instruments the player chose to split
+  let auto = false, asked = false;             // asked: the player chose to split an instrument
   for (const p of song.parts) {
     if (p.role === 'off') continue;
     for (const n of p.notes) {
-      const m = { pitch: n.pitch + octave * 12, vel: n.vel, t: n.t, end: n.end, hand: p.role, finger: 0, hit: false, b: n.b, be: n.be };
+      const m = { pitch: n.pitch + octave * 12, vel: n.vel, t: n.t, end: n.end, hand: p.role, finger: 0, want: n.want, hit: false, b: n.b, be: n.be };
       if (m.pitch < 0 || m.pitch > 127) continue;
       notes.push(m);
-      if (p.role === 'auto') (p.split ? asked : auto).push(m);
+      if (p.role === 'auto') { auto = true; asked = asked || p.split; } else m.fix = true;
     }
   }
   const byTime = (a, b) => a.t - b.t || a.pitch - b.pitch;
-  notes.sort(byTime); auto.sort(byTime); asked.sort(byTime);
-  Core.splitHands(auto); Core.shareHands(asked);
+  notes.sort(byTime); 
+  if (auto) (asked ? Core.shareHands : Core.splitHands)(notes.filter(n => n.hand !== 'backing'));
+  for (const n of notes) delete n.fix;
   const doubled = Core.untangle(notes.filter(n => n.hand === 'R' || n.hand === 'L'), cfg.handSize);
   notes = notes.filter(n => !doubled.has(n));
   for (const h of ['R', 'L']) handEvents[h] = Core.fingering(notes.filter(n => n.hand === h && inRange(n.pitch)), h, cfg.handSize);
@@ -918,19 +941,55 @@ async function openFile(file) {
   catch (e) { notice(`Couldn't open ${file.name}. ${e.message} Try another .mid file.`); }
 }
 
+/* Coordination exercises, easiest first: [name, what to do, right hand, left hand]. Notes are pitch:beats; each is played twice. */
+const FIVE = '60 62 64 65 67 65 64 62 60 64 62 65 64 67 65 62 60:4', shift = (txt, f) => txt.replace(/\b\d\d\b/g, f);
+/* The hands stay in one five-finger position, except in the scale. */
+const POSITION = { R: { 60: 1, 62: 2, 64: 3, 65: 4, 67: 5 }, L: { 47: 5, 48: 5, 50: 4, 52: 3, 53: 2, 55: 1, 57: 1 } };
+const EXERCISES = [
+  ['Taking turns', 'One hand plays, then the other. Keep the beat steady when you change hands.',
+    '-:4 60 62 64 65 -:4 67 65 64 62 60:4', '48 50 52 53 -:4 55 53 52 50 -:4 48:4'],
+  ['Mirror hands', 'Both hands use the same finger at the same time and move in opposite directions.',
+    FIVE, shift(FIVE, p => ({ 60: 55, 62: 53, 64: 52, 65: 50, 67: 48 })[p])],
+  ['Same direction', 'Both hands play the same notes an octave apart, so the fingers differ.', FIVE, shift(FIVE, p => p - 12)],
+  ['Left hand holds', 'Keep each left-hand note down while the right hand moves.',
+    '60 62 64 62 64 65 67 65 67 65 64 62 60:4', '48:4 52:4 55:4 48:4'],
+  ['Right hand holds', 'Now the right hand holds while the left hand moves.',
+    '67:4 64:4 65:4 64:4', '48 50 52 50 52 53 55 53 55 53 52 50 48:4'],
+  ['Steady left, tune on top', 'The left hand is your clock. Long and short notes go above it.',
+    '64:2 62 60 62:2 64:2 65 64 62 65 64:2 60:2', '48 55 52 55 48 55 52 55 48 55 52 55 48 55 48:2'],
+  ['Two against one', 'Two quick notes in one hand for each note in the other. Halfway, the hands swap jobs.',
+    '60:.5 62:.5 64:.5 62:.5 64:.5 65:.5 67:.5 65:.5 67:.5 65:.5 64:.5 65:.5 64:.5 62:.5 60 60 62 64 65 67 65 64:2',
+    '48 52 55 52 55 52 48:2 48:.5 50:.5 52:.5 50:.5 52:.5 53:.5 55:.5 53:.5 55:.5 53:.5 52:.5 50:.5 48:2'],
+  ['Between the beats', 'The left hand plays on the beat and the right hand answers in between. Count "one and two and".',
+    '-:.5 60:.5 -:.5 62:.5 -:.5 64:.5 -:.5 62:.5 -:.5 64:.5 -:.5 65:.5 -:.5 67:.5 -:.5 65:.5 -:.5 64:.5 -:.5 62:.5 -:.5 64:.5 -:.5 62:.5 60:4',
+    '48 55 48 55 48 55 48 55 48 55 48 55 48:4'],
+  ['Chords and tune', 'Press the left-hand chord notes together and hold them under the tune.',
+    '64 65 67 64 65 67 65 64 62 64 65 62 60:4', '48+52+55:4 48+53+57:4 47+50+55:4 48+52+55:4'],
+  ['Rocking left hand', 'The left hand rocks through the chord while the right hand plays long notes.',
+    '67:2 64:2 65:2 62:2 64 65 67 64 60:4',
+    '48:.5 55:.5 52:.5 55:.5 48:.5 55:.5 52:.5 55:.5 47:.5 55:.5 50:.5 55:.5 47:.5 55:.5 50:.5 55:.5 48:.5 55:.5 52:.5 55:.5 48:.5 55:.5 52:.5 55:.5 48:4'],
+  ['Scales apart', 'Start on both thumbs and move outwards, then back. Both thumbs pass under at the same moment.',
+    '60 62 64 65 67 69 71 72 71 69 67 65 64 62 60:2', '48 47 45 43 41 40 38 36 38 40 41 43 45 47 48:2'],
+];
+EXERCISES.forEach(([name], i) => $('exercises').append(new Option(`${i + 1}. ${name}`, 'x' + i)));
+
 function demo(kind) {
-  const parts = { R: [], L: [] }, beat = 0.55;
+  const ex = kind[0] === 'x' && EXERCISES[+kind.slice(1)];
+  const parts = { R: [], L: [] }, beat = ex ? 0.75 : 0.55;
   const line = (hand, txt, start = 0) => {
     let b = start;
     for (const w of txt.trim().split(/\s+/)) {
       const [ps, len] = w.split(':'), l = +(len || 1);
-      if (ps !== '-') for (const p of ps.split('+')) parts[hand].push({ pitch: +p, vel: 0.65, t: b * beat, end: (b + l * 0.92) * beat, b, be: b + l });
+      if (ps !== '-') for (const p of ps.split('+')) parts[hand].push({ pitch: +p, vel: 0.65, t: b * beat, end: (b + l * 0.92) * beat, b, be: b + l, want: ex && ex[0] !== 'Scales apart' ? POSITION[hand][p] : 0 });
       b += l;
     }
     return b;
   };
   let beats;
-  if (kind === 'scale') {
+  if (ex) {
+    beats = line('R', ex[2] + ' ' + ex[2]);
+    line('L', ex[3] + ' ' + ex[3]);
+  } else if (kind === 'scale') {
     const up = [0,2,4,5,7,9,11,12,14,16,17,19,21,23,24], all = up.concat(up.slice(0, -1).reverse());
     beats = line('R', all.map(p => p + 60).join(' '));
     line('L', all.map(p => p + 36).join(' '));
@@ -943,7 +1002,11 @@ function demo(kind) {
   }
   const measures = [];
   for (let b = 0; b < beats; b += 4) measures.push({ t: b * beat, b, len: 4, num: 4, den: 4, sf: 0 });
-  loadSong({ bars: measures.map(m => m.t), measures, parts: ['R', 'L'].map(h => ({ id: h, name: h === 'R' ? 'Right hand' : 'Left hand', ch: 0, role: h, notes: parts[h] })) }, kind === 'scale' ? 'C major scale' : 'Ode to Joy');
+  loadSong({ bars: measures.map(m => m.t), measures, parts: ['R', 'L'].map(h => ({ id: h, name: h === 'R' ? 'Right hand' : 'Left hand', ch: 0, role: h, notes: parts[h] })) }, ex ? ex[0] : kind === 'scale' ? 'C major scale' : 'Ode to Joy');
+  if (ex && $('notice').hidden) {
+    const i = EXERCISES.indexOf(ex) + 1, next = EXERCISES[i];
+    notice(ex[1], next && { label: `Next: ${next[0]}`, run: () => demo('x' + i) });
+  }
 }
 
 /* ---------- playback ---------- */
