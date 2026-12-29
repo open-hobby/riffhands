@@ -112,7 +112,7 @@
      "name": "Are my files uploaded?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "No. MIDI files and sound from your microphone stay in your browser."
+      "text": "No. MIDI files and sound from your microphone stay in your browser. Songs you open are kept there under My songs, with the names and stars you give them."
      }
     }
    ]
@@ -193,6 +193,24 @@ label.inline select { color: var(--ivory); }
 #help h2 { margin: 0; font-size: 20px; } #help h3 { margin: 20px 0 6px; font-size: 16px; } #help p { margin: 10px 0; }
 #help ol, #help ul { margin: 0; padding-left: 22px; } #help dt { font-weight: 600; margin-top: 10px; } #help dd { margin: 2px 0 0; color: var(--muted); }
 #help a { color: inherit; }
+input[type=search], input[type=text] { font: inherit; color: inherit; background: var(--lacquer); border: 1px solid var(--line); border-radius: 7px; padding: 7px 12px; min-height: 38px; width: 100%; min-width: 0; }
+#library { position: fixed; z-index: 5; width: min(520px, calc(100vw - 16px)); max-height: 70vh; display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
+#songList { list-style: none; margin: 0; padding: 3px; overflow: auto; }
+#songList li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; border-radius: 7px; }
+#songList li + li { border-top: 1px solid var(--line); }
+#songList .pick { flex: 1 1 200px; min-width: 0; text-align: left; background: none; border-color: transparent; overflow-wrap: anywhere; }
+#songList .pick small { display: block; color: var(--muted); }
+#songList [aria-current] { font-weight: 600; } #songList [aria-current] small { font-weight: 400; }
+#songList li:hover { background: #2b2420; }
+#songList .tool { background: none; border-color: transparent; color: var(--muted); padding: 7px 8px; } #songList .tool:hover { color: var(--ivory); border-color: var(--line); }
+#songList form { flex: 1 1 200px; }
+.stars { display: inline-flex; border: 0; margin: 0; padding: 0; min-width: 0; border-radius: 7px; }
+.stars label { position: relative; padding: 6px 2px; font-size: 19px; line-height: 1; color: #5d5248; cursor: pointer; }
+.stars label.lit { color: var(--right); }
+.stars label:hover { color: var(--ivory); }
+.stars input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.stars:focus-within:has(:focus-visible) { outline: 2px solid var(--ivory); }
+#songNote:empty { display: none; } #songNote, #undoRow { margin: 0; }
 body.drop #stage::after { content: "Drop the MIDI file here"; position: absolute; inset: 12px; border: 2px dashed var(--ivory); border-radius: 12px; display: grid; place-items: center; font-size: 22px; background: rgba(20,17,15,.8); }
 @media (max-width: 700px) { #score { top: 56px; } }
 </style>
@@ -200,7 +218,8 @@ body.drop #stage::after { content: "Drop the MIDI file here"; position: absolute
 <body>
 <header class="bar">
   <h1 id="song">RiffHands: free MIDI piano and bass trainer</h1>
-  <span class="file primary">Open MIDI file<input id="file" type="file" accept=".mid,.midi,.kar,.rmi,audio/midi" aria-label="Open MIDI file"></span>
+  <span class="file primary">Open MIDI file<input id="file" type="file" multiple accept=".mid,.midi,.kar,.rmi,audio/midi" aria-label="Open MIDI file"></span>
+  <button id="openSongs" aria-expanded="false" aria-controls="library">My songs</button>
   <select id="demo" aria-label="Load an exercise or a song">
     <option value="">Exercises</option>
     <optgroup label="Two hands together, easiest first" id="exercises"></optgroup>
@@ -228,6 +247,12 @@ body.drop #stage::after { content: "Drop the MIDI file here"; position: absolute
   <label class="inline" data-for="piano">Practise <select id="practice">
     <option value="both">Both hands</option><option value="R">Right hand</option><option value="L">Left hand</option>
   </select></label>
+</div>
+<div id="library" role="dialog" aria-label="My songs" hidden>
+  <input id="find" type="search" placeholder="Search my songs" aria-label="Search my songs" autocomplete="off" spellcheck="false">
+  <ul id="songList"></ul>
+  <p id="songNote" class="hint" role="status"></p>
+  <p id="undoRow" hidden><span id="undoText"></span> <button id="undo">Undo</button></p>
 </div>
 <div id="notice" role="status" hidden><span id="noticeText"></span><button id="noticeFix" hidden></button><button id="noticeClose">Dismiss</button></div>
 <div id="partsBar" role="group" aria-label="Choose which instrument each hand plays" hidden>
@@ -318,7 +343,7 @@ body.drop #stage::after { content: "Drop the MIDI file here"; position: absolute
     <dt>What does Wait for me do?</dt><dd>The song stops at each note until you play the right one, so you can learn at your own speed.</dd>
     <dt>Does it work for bass guitar?</dt><dd>Yes. Choose Bass guitar to get a four-string fretboard with string, fret and finger for every note, and tab. It can follow a real bass through the microphone or an audio interface, or a MIDI guitar.</dd>
     <dt>Can I use it without a piano?</dt><dd>Yes. Click the keys or frets on the screen, or just watch and listen. It also works offline if you download the page.</dd>
-    <dt>Are my files uploaded?</dt><dd>No. MIDI files and sound from your microphone stay in your browser.</dd>
+    <dt>Are my files uploaded?</dt><dd>No. MIDI files and sound from your microphone stay in your browser. Songs you open are kept there under My songs, with the names and stars you give them.</dd>
   </dl>
   <p><a href="https://github.com/open-hobby/riffhands">Source code on GitHub</a></p>
 </dialog>
@@ -1075,7 +1100,7 @@ const COLOR = { R: '#f2b13c', L: '#57c3d8', good: '#6fd08c', bad: '#ff6b5e' };
 const PRESETS = { 25: 48, 32: 41, 37: 48, 49: 36, 54: 36, 61: 36, 73: 28, 76: 28, 88: 21 };
 const { isBlack, noteName } = Core;
 
-const cfg = Object.assign({ count: 88, low: 21, handSize: 1, skin: 'medium', handStyle: 'full', volume: 0.7, mySound: true, names: false, speed: 1, wait: true, hands: true, sheet: false, holdRepeats: true, holdLong: true, chords: true, v: 2, instrument: 'piano', frets: 20, lowString: 'bottom', mic: '', midiShift: 0, midiStrings: null, practice: 'both', input: 'all' }, (() => {
+const cfg = Object.assign({ count: 88, low: 21, handSize: 1, skin: 'medium', handStyle: 'full', volume: 0.7, mySound: true, names: false, speed: 1, wait: true, hands: true, sheet: false, holdRepeats: true, holdLong: true, chords: true, v: 2, instrument: 'piano', frets: 20, lowString: 'bottom', mic: '', listen: false, midiShift: 0, midiStrings: null, practice: 'both', input: 'all' }, (() => {
   try {
    const saved = JSON.parse(localStorage.getItem('piano-practice')) || {};
     if (!('holdLong' in saved)) delete saved.holdRepeats;          // its default changed to on
@@ -1261,11 +1286,11 @@ function rebuildBass(keepTime) {
   finish(keepTime);
 }
 const startTime = () => notes.length ? Math.min(0, notes[0].t - 1.5) : 0;
+const showName = name => { $('song').textContent = name; document.title = 'RiffHands - ' + name; };
 function loadSong(s, name) {
   song = s; octave = 0; const own = Core.bassPart(s.parts); s.bassId = own && own.id; $('octave').value = '0';
   pause();
-  $('song').textContent = name;
-  document.title = 'RiffHands - ' + name;
+  songId = null; showName(name);
   hideNotice();
   rebuild(false);
   resetScore();
@@ -1290,10 +1315,121 @@ function notice(text, fix, kind = '') {
 }
 const hideNotice = () => { $('notice').hidden = true; $('notice').dataset.kind = ''; };
 
-async function openFile(file) {
-  if (!file) return;
-  try { loadSong(Core.parseMidi(await file.arrayBuffer()), file.name.replace(/\.[^.]+$/, '')); }
-  catch (e) { notice(`Couldn't open ${file.name}. ${e.message} Try another .mid file.`); }
+/* ---------- my songs ---------- */
+/* Every MIDI file that is opened is kept in the browser's own database (IndexedDB), which has far more room than
+   localStorage. The key is made from the contents, so opening the same file again never makes a second copy. */
+let songs = [], songId = null, removed = null;
+const dbReady = () => dbReady.p ||= new Promise((ok, no) => {
+  const q = indexedDB.open('riffhands', 1);
+  q.onupgradeneeded = () => q.result.createObjectStore('songs', { keyPath: 'id' });
+  q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); q.onblocked = () => no(new Error('blocked'));
+}).catch(e => { dbReady.p = null; throw e; });
+async function songStore(mode, work) {
+  const tx = (await dbReady()).transaction('songs', mode), q = work(tx.objectStore('songs'));
+  return new Promise((ok, no) => { tx.oncomplete = () => ok(q.result); tx.onerror = tx.onabort = () => no(tx.error); });
+}
+const putSong = x => songStore('readwrite', st => st.put(x));
+function fingerprint(data) {
+  let a = 0x811c9dc5, b = 5381;
+  for (const v of new Uint8Array(data)) { a = Math.imul(a ^ v, 0x01000193); b = Math.imul(b, 33) + v | 0; }
+  return [data.byteLength, a >>> 0, b >>> 0].map(v => v.toString(36)).join('-');
+}
+async function readSongs() {
+  try { songs = await songStore('readonly', st => st.getAll()); } catch { songs = []; }
+  $('openSongs').textContent = songs.length ? `My songs (${songs.length})` : 'My songs';
+}
+/* Keeps a file, or finds it again with the name and stars it was given before. */
+async function keepSong(file, data, open) {
+  const id = fingerprint(data), old = await songStore('readonly', st => st.get(id)), now = Date.now();
+  const x = old || { id, name: file.name.replace(/\.[^.]+$/, ''), file: file.name, data, stars: 0, added: now, opened: 0 };
+  if (open) x.opened = now;
+  await putSong(x);
+  return x;
+}
+async function openFiles(files) {
+  const bad = []; let first = true, unsaved = false;
+  for (const file of files) {
+    let data, parsed;
+    try { data = await file.arrayBuffer(); parsed = Core.parseMidi(data); }
+    catch (e) { bad.push([file.name, e.message]); continue; }
+    let kept = null;
+    try { kept = await keepSong(file, data, first); } catch { unsaved = true; }
+    if (first) { loadSong(parsed, kept ? kept.name : file.name.replace(/\.[^.]+$/, '')); songId = kept && kept.id; first = false; }
+  }
+  if (bad.length) notice(bad.length === 1 ? `Couldn't open ${bad[0][0]}. ${bad[0][1]} Try another .mid file.` : `Couldn't open ${bad.length} files: ${bad.map(b => b[0]).join(', ')}.`);
+  else if (unsaved && $('notice').hidden) notice("This browser didn't let the page save the song, so it won't be in My songs next time.");
+  await readSongs();
+  if (!$('library').hidden) listSongs();
+}
+const openFile = file => file && openFiles([file]);
+async function openSong(x) {
+  try { loadSong(Core.parseMidi(x.data.slice(0)), x.name); }
+  catch (e) { return notice(`Couldn't open ${x.name}. ${e.message}`); }
+  songId = x.id; showSongs(false);
+  x.opened = Date.now();
+  try { await putSong(x); } catch {}
+}
+const simple = t => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[_\-.]+/g, ' ');
+/* Every word must appear somewhere in the name or the original file name; accents and capitals don't matter. */
+function findSongs(text) {
+  const words = simple(text).split(/\s+/).filter(Boolean);
+  return songs.filter(x => { const t = simple(x.name + ' ' + x.file); return words.every(v => t.includes(v)); })
+    .sort((a, b) => b.stars - a.stars || Math.max(b.opened, b.added) - Math.max(a.opened, a.added));
+}
+function listSongs() {
+  const found = findSongs($('find').value), el = (tag, set, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
+  $('songList').replaceChildren(...found.map(x => {
+    const li = el('li', {}), pick = el('button', { className: 'pick', onclick: () => openSong(x) }), tools = [];
+    const label = () => { pick.replaceChildren(x.name); if (x.file.replace(/\.[^.]+$/, '') !== x.name) pick.append(el('small', { textContent: x.file })); };
+    label();
+    if (x.id === songId) pick.setAttribute('aria-current', 'true');
+    const stars = el('fieldset', { className: 'stars' }), light = () => [...stars.children].forEach((l, i) => { l.classList.toggle('lit', i < x.stars); l.firstChild.checked = i + 1 === x.stars; });
+    stars.setAttribute('aria-label', `Stars for ${x.name}`);
+    for (let n = 1; n <= 5; n++) {
+      const input = el('input', { type: 'radio', name: 'stars-' + x.id, onclick: () => { x.stars = x.stars === n ? 0 : n; light(); saveSong(x); } });
+      input.setAttribute('aria-label', n === 1 ? '1 star' : n + ' stars');
+      stars.append(el('label', { title: n === 1 ? '1 star' : n + ' stars' }, input, '★'));
+    }
+    light();
+    const rename = el('button', { className: 'tool', textContent: 'Rename', onclick: () => {
+      const box = el('input', { type: 'text', value: x.name, maxLength: 200 }), form = el('form', {}, box);
+      box.setAttribute('aria-label', 'New name');
+      let over = false;
+      const end = (ok, back) => {
+        if (over) return; over = true;
+        const name = box.value.trim();
+        if (ok && name && name !== x.name) { x.name = name; label(); saveSong(x); stars.setAttribute('aria-label', `Stars for ${name}`); if (x.id === songId) showName(name); }
+        form.replaceWith(pick); if (back) pick.focus();
+      };
+      form.onsubmit = e => { e.preventDefault(); end(true, true); };
+      box.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); end(false, true); } };
+      box.onblur = () => end(true);
+      pick.replaceWith(form); box.focus(); box.select();
+    } });
+    const remove = el('button', { className: 'tool', textContent: 'Remove', onclick: async () => {
+      try { await songStore('readwrite', st => st.delete(x.id)); } catch { return; }
+      removed = x; await readSongs(); listSongs(); $('find').focus();
+      $('undoText').textContent = `Removed ${x.name}.`; $('undoRow').hidden = false;
+    } });
+    rename.setAttribute('aria-label', `Rename ${x.name}`); remove.setAttribute('aria-label', `Remove ${x.name}`);
+    li.append(pick, stars, rename, remove);
+    return li;
+  }));
+  $('songNote').textContent = !songs.length ? 'MIDI files you open are kept here, in this browser only.' : found.length ? '' : 'No song matches. Try fewer letters or another word.';
+}
+async function saveSong(x) {
+  try { await putSong(x); } catch { $('songNote').textContent = "The browser couldn't save this change."; }
+}
+async function showSongs(on) {
+  $('openSongs').setAttribute('aria-expanded', on);
+  $('library').hidden = !on;
+  if (!on) return;
+  showSongs.wide = innerWidth;                                     // a phone's keyboard changes only the height
+  $('undoRow').hidden = true; $('find').value = '';
+  const b = $('openSongs').getBoundingClientRect(), box = $('library');
+  box.style.top = b.bottom + 6 + 'px'; box.style.left = Math.max(8, Math.min(b.left, innerWidth - box.offsetWidth - 8)) + 'px';
+  box.style.maxHeight = Math.max(200, Math.min(innerHeight * 0.7, innerHeight - b.bottom - 14)) + 'px';
+  await readSongs(); listSongs(); $('find').focus();
 }
 
 /* Coordination exercises, easiest first: [name, what to do, right hand, left hand]. Notes are pitch:beats; each is played twice. */
@@ -1699,7 +1835,7 @@ function offerOctave(pitch) {
 /* A real bass, heard through the microphone or an audio interface. */
 let ear = null;
 async function listen() {
-  if (ear) { stopListening(); return; }
+  if (ear) return;
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { notice('This browser only allows the microphone on https or localhost.'); return; }
   try {
     const raw = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
@@ -1711,10 +1847,12 @@ async function listen() {
     source.connect(node);                                          // not to the speakers
     ear = { stream, source, node, buf: new Float32Array(node.fftSize), hear: Core.listener(), last: '' };
     stream.getAudioTracks()[0].onended = stopListening;
+    cfg.listen = true; save();                                     // stays on after a refresh, until it is switched off
     const inputs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default');
     $('mic').replaceChildren(new Option('Default', ''), ...inputs.map(d => new Option(d.label || 'Sound input', d.deviceId)));
     $('mic').value = inputs.some(d => d.deviceId === cfg.mic) ? cfg.mic : '';
   } catch (e) {
+    if (e.name === 'NotAllowedError') { cfg.listen = false; save(); }   // don't ask again at every visit
     notice(e.name === 'NotAllowedError' ? 'The microphone was blocked. Allow it for this page in the browser’s site settings, then try again.'
       : e.name === 'NotFoundError' ? 'No microphone or audio interface found. Plug it in, then try again.' : 'The sound input could not be opened. Close other programs that use it, then try again.');
   }
@@ -1730,15 +1868,18 @@ function stopListening() {
   listenText();
 }
 function listenText() {
-  setText($('listen'), ear ? 'Listening' + (ear.last ? ': ' + ear.last : '') : 'Listen to my bass');
+  setText($('listen'), ear && ac.state !== 'running' ? 'Click the page to listen' : ear ? 'Listening' + (ear.last ? ': ' + ear.last : '') : 'Listen to my bass');
   $('listen').setAttribute('aria-pressed', !!ear);
 }
 function hearNow() {
   if (!ear) return;
+  if (ac.state !== 'running') { listenText(); return; }
   ear.node.getFloatTimeDomainData(ear.buf);
   heard(ear.hear.feed(ear.buf, ac.sampleRate, ac.currentTime));
   listenText();
 }
+/* After a refresh some browsers keep sound off until the first click or key press. */
+for (const t of ['pointerdown', 'keydown']) addEventListener(t, () => { if (ear && ac.state === 'suspended') ac.resume().catch(() => {}); }, true);
 function detectKey(p) {
   if (detecting === 'low') { detecting = { low: p }; $('detectHint').textContent = `Lowest key is ${noteName(p)}. Now press your highest key.`; return; }
   const lo = Math.min(detecting.low, p), hi = Math.max(detecting.low, p);
@@ -1830,20 +1971,34 @@ for (const k of ['holdLong', 'chords']) $(k).onchange = e => { cfg[k] = e.target
 $('names').onchange = e => { cfg.names = e.target.checked; save(); };
 $('practice').onchange = e => { cfg.practice = e.target.value; save(); rebuild(); };
 $('speed').onchange = e => { speed = cfg.speed = +e.target.value; save(); };
-$('file').onchange = e => { openFile(e.target.files[0]); e.target.value = ''; };
+$('file').onchange = e => { const files = [...e.target.files]; e.target.value = ''; openFiles(files); };
+$('openSongs').onclick = () => showSongs($('library').hidden);
+$('find').oninput = () => { $('undoRow').hidden = true; listSongs(); };
+$('undo').onclick = async () => { try { await putSong(removed); } catch { return; } $('undoRow').hidden = true; await readSongs(); listSongs(); $('find').focus(); };
+$('library').addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.stopPropagation(); showSongs(false); $('openSongs').focus(); return; }
+  if (e.target === $('find') && e.key === 'Enter') { const x = findSongs($('find').value)[0]; if (x) { e.preventDefault(); openSong(x); $('openSongs').blur(); } return; }
+  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !e.target.matches('[type=radio], [type=text]')) {   // walk through the list
+    e.preventDefault(); e.stopPropagation();
+    const all = [$('find'), ...document.querySelectorAll('#songList .pick')], li = e.target.closest('li'), i = all.indexOf(li ? li.querySelector('.pick') : e.target);
+    all[Math.max(0, Math.min(all.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))].focus();
+  } else if (e.target.closest('#songList')) e.stopPropagation();
+});
+document.addEventListener('pointerdown', e => { if (!$('library').hidden && !e.target.closest('#library, #openSongs')) showSongs(false); }, true);
+addEventListener('resize', () => { if (!$('library').hidden && innerWidth !== showSongs.wide) showSongs(false); });
 $('demo').onchange = e => { if (e.target.value) demo(e.target.value); e.target.value = ''; };
 $('connect').onclick = connect;
 $('play').onclick = () => playing ? pause() : play();
 $('restart').onclick = () => { seek(startTime()); resetScore(); };
 $('seek').oninput = e => { const a = startTime(); seek(a + e.target.value / 1000 * (duration - a)); };
-function setInstrument(v) { if (v !== 'bass') { stopListening(); tuning = null; } for (const p of [...held.keys()]) noteOff(p); clicked.clear(); cfg.instrument = v; save(); pause(); hideNotice(); syncInstrument(); rebuild(); renderParts(); resetScore(); refreshInputs(); }
+function setInstrument(v) { if (v !== 'bass') { stopListening(); tuning = null; } for (const p of [...held.keys()]) noteOff(p); clicked.clear(); cfg.instrument = v; save(); pause(); hideNotice(); syncInstrument(); rebuild(); renderParts(); resetScore(); refreshInputs(); if (cfg.listen && bass()) listen(); }
 function syncInstrument() {
   tuneText();
   $('instrument').value = cfg.instrument; $('frets').value = cfg.frets; $('lowString').value = cfg.lowString;
   for (const el of document.querySelectorAll('[data-for]')) el.hidden = el.dataset.for !== cfg.instrument;
   cv.setAttribute('aria-label', bass() ? 'Falling notes above a bass guitar fretboard. Frets can be clicked to play.' : 'Falling notes above a piano keyboard. Keys can be clicked to play.');
 }
-$('listen').onclick = listen;
+$('listen').onclick = () => { if (ear) { stopListening(); cfg.listen = false; save(); } else listen(); };
 $('mic').onchange = async e => { cfg.mic = e.target.value; save(); if (ear) { stopListening(); await listen(); } };
 $('tune').onclick = async () => {
   if (tuning) { tuning = null; tuneText(); return; }
@@ -1870,7 +2025,7 @@ document.addEventListener('click', e => { if (e.detail > 0 && e.target.closest('
 // including checkboxes and menus, which browsers normally leave to Space.
 const plain = e => !e.ctrlKey && !e.metaKey && !e.altKey;
 addEventListener('keydown', e => {
-  if (!plain(e)) return;
+  if (!plain(e) || e.target.matches('input[type=search], input[type=text]')) return;   // typing
   if (e.code === 'Space') {
     e.preventDefault(); e.stopPropagation();
     if (!e.repeat) $('play').onclick();
@@ -1879,7 +2034,7 @@ addEventListener('keydown', e => {
     else if (e.target.matches('select') && e.target.showPicker) { e.preventDefault(); try { e.target.showPicker(); } catch {} }
   }
 }, true);
-addEventListener('keyup', e => { if (e.code === 'Space' && plain(e)) e.preventDefault(); }, true);   // Firefox presses buttons on release
+addEventListener('keyup', e => { if (e.code === 'Space' && plain(e) && !e.target.matches('input[type=search], input[type=text]')) e.preventDefault(); }, true);   // Firefox presses buttons on release
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && !$('settings').hidden) return showSettings(false);
   if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
@@ -1903,7 +2058,7 @@ addEventListener('keydown', () => { usedPointer = false; }, true);
 document.addEventListener('change', e => { if (usedPointer && e.target.matches('select,input[type=range],input[type=checkbox]')) e.target.blur(); });
 addEventListener('dragover', e => { e.preventDefault(); document.body.classList.add('drop'); });
 addEventListener('dragleave', e => { if (!e.relatedTarget) document.body.classList.remove('drop'); });
-addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drop'); openFile(e.dataTransfer.files[0]); });
+addEventListener('drop', e => { e.preventDefault(); document.body.classList.remove('drop'); if (e.dataTransfer.files.length) openFiles([...e.dataTransfer.files]); });
 
 /* ---------- drawing ---------- */
 const cv = $('cv'), ctx = cv.getContext('2d'), off = document.createElement('canvas'), octx = off.getContext('2d');
@@ -2536,6 +2691,7 @@ function placeOf(pitch, now) {
   Core.STRINGS.forEach((o, string) => { const fret = pitch - o; if (fret >= 0 && fret <= neck.shown && (!best || Math.abs(fret - pos) < Math.abs(best.fret - pos))) best = { string, fret }; });
   return best;
 }
+const letter = p => noteName(p).replace(/-?\d+$/, '');
 function drawBass(now) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.fillStyle = '#14110f'; ctx.fillRect(0, 0, W, HGT);
@@ -2561,9 +2717,9 @@ function drawBass(now) {
     ctx.beginPath();
     if (ctx.roundRect) ctx.roundRect(cx - wide / 2, y1 - tall, wide, tall, 5); else ctx.rect(cx - wide / 2, y1 - tall, wide, tall);
     ctx.fill();
-    if (tall > 14) {                                               // the string to play it on; the column is the fret
+    if (tall > 14) {                                               // the note; the column is the fret and the colour the string
       ctx.fillStyle = '#14110f'; ctx.textBaseline = 'alphabetic'; ctx.font = `700 ${Math.max(11, Math.min(17, u * 0.32))}px system-ui, sans-serif`;
-      ctx.fillText(STRING_NAMES[n.string], cx, Math.min(y1, keyTop) - 5);
+      ctx.fillText(letter(n.pitch), cx, Math.min(y1, keyTop) - 5);
     }
   }
   if (cfg.chords) drawChords(ahead, pps);
@@ -2606,7 +2762,12 @@ function drawBass(now) {
     if (text) { ctx.fillStyle = ink; ctx.font = `700 ${Math.max(9, r * 1.05)}px system-ui, sans-serif`; ctx.fillText(text, X, y + 0.5); }
     ctx.globalAlpha = 1;
   };
-  const R = neck.gap * 0.44, jam = song && song.jam, tones = jam ? (chordNow() || song.named[0]).tones : null, letter = p => noteName(p).replace(/-?\d+$/, '');
+  const R = neck.gap * 0.44, jam = song && song.jam, tones = jam ? (chordNow() || song.named[0]).tones : null;
+  const aim = target && target.string !== undefined, aimCol = aim && (cfg.wait && target.hit && !gone ? COLOR.good : STRING_COLOR[target.string]);
+  if (aim) {                                                       // a line from the falling note down to its place
+    const X = pressX(Math.min(shown, target.fret));
+    ctx.strokeStyle = aimCol; ctx.lineWidth = 3; ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.moveTo(X, top); ctx.lineTo(X, stringY(target.string)); ctx.stroke(); ctx.globalAlpha = 1;
+  }
   if (jam || cfg.names) Core.STRINGS.forEach((open, string) => {
     for (let fret = 0; fret <= shown; fret++) {
       const p = open + fret, hot = jam && tones.has(p % 12), fits = jam && (hot || jam.includes(p % 12));
@@ -2620,12 +2781,10 @@ function drawBass(now) {
     const k = (next.t - time) / 1.2, X = pressX(Math.min(shown, next.fret)), y = stringY(next.string);
     ctx.strokeStyle = STRING_COLOR[next.string]; ctx.lineWidth = 2.5; ctx.globalAlpha = 1 - k * 0.7; ctx.beginPath(); ctx.arc(X, y, R + k * R * 1.4, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
   }
-  if (target && target.string !== undefined) {
-    const col = cfg.wait && target.hit && !gone ? COLOR.good : STRING_COLOR[target.string], X = pressX(Math.min(shown, target.fret));
-    ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.globalAlpha = 0.55; ctx.beginPath(); ctx.moveTo(X, top); ctx.lineTo(X, stringY(target.string)); ctx.stroke();
-    spot(target, col, R * 1.25, pulse, target.fret ? '' : '0');
-  }
-  if (cfg.hands) { const c = cur || next; drawFretHand(c ? STRING_COLOR[c.string] : COLOR.L); }
+  if (aim) spot(target, aimCol, R * 1.25, pulse, letter(target.pitch));
+  if (cfg.hands) { const c = cur || next; drawFretHand(c ? STRING_COLOR[c.string] : COLOR.L);
+    // the note under the finger, written on the fingertip
+    if (aim && target.fret) spot(target, aimCol, Math.max(8, Math.min(R * 1.25, neck.u * 0.36)), 1, letter(target.pitch)); }
   for (const [p, u] of held) { const at = placeOf(p, target); if (at) spot(at, u === 'bad' ? COLOR.bad : u === 'good' ? COLOR.good : '#e9dcc4', R * 0.8); }
 }
 const setText = (el, s) => { if (el.textContent !== s) el.textContent = s; };
@@ -2888,6 +3047,8 @@ dragToScroll($('sheet'), 'clientX', -1, sheetRate, () => true);
 $('handSize').value = String(cfg.handSize); $('skin').value = cfg.skin; $('handStyle').value = cfg.handStyle; $('skin').disabled = cfg.handStyle === 'outline'; $('volume').value = cfg.volume; $('mySound').checked = cfg.mySound;
 $('names').checked = cfg.names; $('holdRepeats').checked = cfg.holdRepeats; $('holdLong').checked = cfg.holdLong; $('chords').checked = cfg.chords; $('practice').value = cfg.practice;
 syncKeys(); syncToggles(); syncInstrument(); refreshInputs();
+readSongs();
+if (cfg.listen && bass()) listen();
 const siteTitle = document.title;
 demo('ode');
 document.title = siteTitle;                    // until the visitor picks a song, say what the page is

@@ -5,6 +5,7 @@ A piano and bass guitar trainer in one web page. Open a MIDI file, connect your 
 **Use it: <https://open-hobby.github.io/riffhands/>** Click **Connect piano** and allow MIDI access. Works in Chrome, Edge and Firefox-based browsers. Your MIDI files stay in your browser.
 
 - Falling notes above a keyboard set to the size of your own (25 to 88 keys, or any custom range)
+- **My songs** keeps every MIDI file you open in your browser, with search, your own names and one to five stars
 - **Wait for me** stops the song until you play the right notes
 - Virtual hands with suggested fingering, on by default (**Show hands**, also in Settings), in full colour or as an outline
 - **Show sheet** shows the written music above the falling notes
@@ -15,11 +16,11 @@ A piano and bass guitar trainer in one web page. Open a MIDI file, connect your 
 
 ## Bass guitar
 
-Choose **Bass guitar** under **Instrument** to see a four-string fretboard (E A D G) instead of the keyboard. The bass part of a MIDI file is picked for you, and each note gets a string, a fret and a finger. The column a note falls in is its fret; its colour and letter are the string. **Show sheet** shows bass clef with tab. There are bass exercises, and the blues and jazz jams work on bass too.
+Choose **Bass guitar** under **Instrument** to see a four-string fretboard (E A D G) instead of the keyboard. The bass part of a MIDI file is picked for you, and each note gets a string, a fret and a finger. The column a note falls in is its fret, its colour is the string, and the letter is the note, which is also written on the fingertip that plays it. **Show sheet** shows bass clef with tab. There are bass exercises, and the blues and jazz jams work on bass too.
 
 Three ways to play along:
 
-- **A real bass:** click **Listen to my bass** and allow the microphone or audio interface. Use headphones, so the page hears only you. The sound is not recorded and stays in your browser.
+- **A real bass:** click **Listen to my bass** and allow the microphone or audio interface. Use headphones, so the page hears only you. The sound is not recorded and stays in your browser. Listening stays on after a refresh until you turn it off.
 - **A MIDI guitar or bass:** connect it, then use **Settings → Set up my MIDI guitar** to match its octave and strings.
 - **The mouse:** click the frets.
 

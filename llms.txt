@@ -9,6 +9,7 @@
 ## What it does
 
 - Falling notes for any MIDI file
+- Keeps your songs in the browser, with search, names and stars
 - Waits until you play the right note
 - MIDI keyboard input
 - Suggested fingering with virtual hands
@@ -48,4 +49,4 @@ Yes. Click the keys or frets on the screen, or just watch and listen. It also wo
 
 ### Are my files uploaded?
 
-No. MIDI files and sound from your microphone stay in your browser.
+No. MIDI files and sound from your microphone stay in your browser. Songs you open are kept there under My songs, with the names and stars you give them.
