@@ -202,16 +202,19 @@ label.inline select { color: var(--ivory); }
 #help ol, #help ul { margin: 0; padding-left: 22px; } #help dt { font-weight: 600; margin-top: 10px; } #help dd { margin: 2px 0 0; color: var(--muted); }
 #help a { color: inherit; }
 input[type=search], input[type=text] { font: inherit; color: inherit; background: var(--lacquer); border: 1px solid var(--line); border-radius: 7px; padding: 7px 12px; min-height: 38px; width: 100%; min-width: 0; }
-#library { position: fixed; z-index: 5; width: min(520px, calc(100vw - 16px)); max-height: 70vh; display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
-#songList { list-style: none; margin: 0; padding: 3px; overflow: auto; }
-#songList li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; border-radius: 7px; }
-#songList li + li { border-top: 1px solid var(--line); }
-#songList .pick { flex: 1 1 200px; min-width: 0; text-align: left; background: none; border-color: transparent; overflow-wrap: anywhere; }
-#songList .pick small { display: block; color: var(--muted); }
-#songList [aria-current] { font-weight: 600; } #songList [aria-current] small { font-weight: 400; }
-#songList li:hover { background: #2b2420; }
-#songList .tool { background: none; border-color: transparent; color: var(--muted); padding: 7px 8px; } #songList .tool:hover { color: var(--ivory); border-color: var(--line); }
-#songList form { flex: 1 1 200px; }
+:is(#library, #drills) { position: fixed; z-index: 5; width: min(520px, calc(100vw - 16px)); max-height: 70vh; display: flex; flex-direction: column; gap: 8px; padding: 12px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 40px rgba(0,0,0,.6); }
+.songs { list-style: none; margin: 0; padding: 3px; overflow: auto; }
+.songs li { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; border-radius: 7px; }
+.songs li + li { border-top: 1px solid var(--line); }
+.songs .pick { flex: 1 1 200px; min-width: 0; text-align: left; background: none; border-color: transparent; overflow-wrap: anywhere; }
+.songs .pick small { display: block; color: var(--muted); }
+.songs [aria-current] { font-weight: 600; } .songs [aria-current] small { font-weight: 400; }
+.songs li:hover { background: #2b2420; }
+.songs .tool { background: none; border-color: transparent; color: var(--muted); padding: 7px 8px; } .songs .tool:hover { color: var(--ivory); border-color: var(--line); }
+.songs form { flex: 1 1 200px; }
+.songs h3 { margin: 0; padding: 14px 8px 6px; font-size: 14px; color: var(--muted); } .songs > section:first-child h3 { padding-top: 2px; }
+#drillNote { margin: 0; }
+#drillList ul { list-style: none; margin: 0; padding: 0; }
 .stars { display: inline-flex; border: 0; margin: 0; padding: 0; min-width: 0; border-radius: 7px; }
 .stars label { position: relative; padding: 6px 2px; font-size: 19px; line-height: 1; color: #5d5248; cursor: pointer; }
 .stars label.lit { color: var(--right); }
@@ -228,16 +231,7 @@ body.drop #stage::after { content: "Drop the MIDI or MusicXML file here"; positi
   <h1 id="song">RiffHands: free piano, guitar and bass trainer</h1>
   <span class="file primary">Open song<input id="file" type="file" multiple accept=".mid,.midi,.kar,.rmi,.musicxml,.xml,.mxl,.gp,.gp3,.gp4,.gp5,.gpx,audio/midi,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml" aria-label="Open song, a MIDI, MusicXML or Guitar Pro file" title="Upload a MIDI file (.mid), a MusicXML score (.musicxml, .xml or .mxl) or a Guitar Pro tab (.gp, .gpx, .gp5, .gp4 or .gp3). It stays in your browser."></span>
   <button id="openSongs" aria-expanded="false" aria-controls="library">My songs</button>
-  <select id="demo" aria-label="Load an exercise or a song">
-    <option value="">Exercises</option>
-    <optgroup label="Two hands together, easiest first" id="exercises"></optgroup>
-    <optgroup label="Hanon, The Virtuoso Pianist, part 1" id="hanon"></optgroup>
-    <optgroup label="Blues" id="blues"></optgroup>
-    <optgroup label="Jazz" id="jazz"></optgroup>
-    <optgroup label="Guitar" id="guitar"></optgroup>
-    <optgroup label="Bass guitar" id="bass"></optgroup>
-    <optgroup label="More"><option value="scale">C major scale</option><option value="ode">Ode to Joy</option></optgroup>
-  </select>
+  <button id="openDrills" aria-expanded="false" aria-controls="drills">Exercises</button>
   <label class="inline">Instrument <select id="instrument"><option value="piano">Piano</option><option value="guitar">Guitar</option><option value="bass">Bass guitar</option></select></label>
   <button id="listen" data-for="bass" aria-pressed="false" title="Follow a real bass through the microphone or an audio interface">Listen to my bass</button>
   <button id="connect">Connect piano</button>
@@ -257,9 +251,14 @@ body.drop #stage::after { content: "Drop the MIDI or MusicXML file here"; positi
     <option value="both">Both hands</option><option value="R">Right hand</option><option value="L">Left hand</option>
   </select></label>
 </div>
+<div id="drills" role="dialog" aria-label="Exercises" hidden>
+  <input id="findDrill" type="search" placeholder="Search exercises, e.g. pentatonic" aria-label="Search exercises" autocomplete="off" spellcheck="false">
+  <div id="drillList" class="songs"></div>
+  <p id="drillNote" class="hint" role="status"></p>
+</div>
 <div id="library" role="dialog" aria-label="My songs" hidden>
   <input id="find" type="search" placeholder="Search my songs" aria-label="Search my songs" autocomplete="off" spellcheck="false">
-  <ul id="songList"></ul>
+  <ul id="songList" class="songs"></ul>
   <p id="songNote" class="hint" role="status"></p>
   <p id="undoRow" hidden><span id="undoText"></span> <button id="undo">Undo</button></p>
 </div>
@@ -1989,7 +1988,7 @@ function rebuildNeck(keepTime) {
     if (!song.named) {                                             // the shapes under the fingers are the best chord names
       const runs = handEvents.L.runs;
       chords = chords.filter(c => !runs.some(r => c.t > r.t - 0.1 && c.t < r.end - 0.1)).concat(runs).sort((a, b) => a.t - b.t);
-    } else if (tab && !song.named.length) chords = handEvents.L.runs;       // an exercise that names no chords itself
+    } else if (tab && !song.named.length && !song.scale) chords = handEvents.L.runs;       // an exercise that names no chords itself
   }
   usedSpots = new Set(line.map(n => n.string * 100 + n.fret));
   const before = new Map();
@@ -2217,16 +2216,19 @@ function listSongs() {
 async function saveSong(x) {
   try { await putSong(x); } catch { $('songNote').textContent = "The browser couldn't save this change."; }
 }
+function placePanel(button, box) {
+  const b = button.getBoundingClientRect();
+  placePanel.wide = innerWidth;                                    // a phone's keyboard changes only the height
+  box.style.top = b.bottom + 6 + 'px'; box.style.left = Math.max(8, Math.min(b.left, innerWidth - box.offsetWidth - 8)) + 'px';
+  box.style.maxHeight = Math.max(200, Math.min(innerHeight * 0.7, innerHeight - b.bottom - 14)) + 'px';
+}
 async function showSongs(on) {
   $('openSongs').setAttribute('aria-expanded', on);
   $('library').hidden = !on;
   if (!on) return;
-  showSongs.wide = innerWidth;                                     // a phone's keyboard changes only the height
-  $('undoRow').hidden = true; $('find').value = '';
-  const b = $('openSongs').getBoundingClientRect(), box = $('library');
-  box.style.top = b.bottom + 6 + 'px'; box.style.left = Math.max(8, Math.min(b.left, innerWidth - box.offsetWidth - 8)) + 'px';
-  box.style.maxHeight = Math.max(200, Math.min(innerHeight * 0.7, innerHeight - b.bottom - 14)) + 'px';
-  await readSongs(); listSongs(); $('find').focus();
+  $('undoRow').hidden = true; $('find').value = ''; placePanel($('openSongs'), $('library'));
+  $('find').focus();
+  await readSongs(); listSongs();
 }
 
 /* Coordination exercises, easiest first: [name, what to do, right hand, left hand]. Notes are pitch:beats; each is played twice. */
@@ -2352,7 +2354,6 @@ const TABS = [
   ['guitar', 'Picked chords', 80, 'Hold the whole chord while the notes ring one after another.', '5.3 4.2 3.0 2.1 1.0 2.1 3.0 4.2 5.0 4.2 3.2 2.1 1.0 2.1 3.2 4.2 4.3 3.2 2.1 1.0 2.1 1.0 2.1 3.2 6.3 4.0 3.0 2.0 1.3 2.0 3.0 4.0'.split(' ').map(n => n + 'r:.5').join(' ')],
   ['guitar', 'Power chords', 90, 'Two notes, the root and the fifth, doubled an octave up. One shape that slides anywhere on the neck.', 'A5d:2 A5d:2 F5d:2 F5d:2 C5d:2 C5d:2 G5d:2 G5d:2'],
   ['guitar', 'Barre chords: F and Bm', 60, 'The index finger lies flat across the strings. Roll it a little onto its side, close to the fret.', 'Fd:4 Cd:4 Fd:4 Cd:4 Bmd:4 Gd:4 Bmd:4 Gd:4'],
-  ['guitar', 'A minor pentatonic', 80, 'The shape behind most rock and blues solos. The hand stays between frets 5 and 8.', '6.5 6.8 5.5 5.7 4.5 4.7 3.5 3.7 2.5 2.8 1.5 1.8 1.8 1.5 2.8 2.5 3.7 3.5 4.7 4.5 5.7 5.5 6.8 6.5'],
   ['guitar', 'Hammer-ons and pull-offs', 70, 'H: pluck once, then drop the next finger hard onto the string. P: pull the finger off sideways so the lower note sounds.', '3.5 h3.7:3 2.5 h2.8:3 3.7 p3.5:3 2.8 p2.5:3 3.5:.5 h3.7:.5 p3.5:1 3.5:.5 h3.7:.5 p3.5:1 2.5:.5 h2.8:.5 p2.5:1 2.5:.5 h2.8:.5 p2.5:1 6.5:.5 h6.8:.5 5.5:.5 h5.7:.5 4.5:.5 h4.7:.5 3.5:.5 h3.7:.5 2.5:.5 h2.8:.5 1.5:.5 h1.8:.5 p1.5:2'],
   ['guitar', 'Slides', 70, 'Keep pressing while the finger moves along the string. Look at the fret you are going to, not at the hand.', '3.5 s3.7:3 3.7 s3.9:3 3.9 s3.7:3 3.7 s3.5:3 2.5 s2.8:1 1.5 s1.8:1 2.8 s2.5:1 3.7 s3.5:1 4.7:4'],
   ['guitar', 'Bends and vibrato', 60, 'Push the string sideways until it sounds like the higher note, two frets up. Let three fingers push together. At the end, shake the note gently.', '3.9:2 3.7b2:2 2.10:2 2.8b2:2 3.7b1:2 3.5:2 3.7B2:2 3.5:2 2.8b2:2 2.5:2 3.7:1 3.5v:3'],
@@ -2363,6 +2364,29 @@ const TABS = [
   ['bass', 'Slides', 80, 'Keep pressing while the finger moves along the string.', '4.3 s4.5:3 3.3 s3.5:3 2.5 s2.7:3 2.7 s2.5:3 4.5:.5 s4.7:1.5 3.5:.5 s3.7:1.5 2.7:.5 s2.5:1.5 4.5:2'],
   ['bass', 'Dead notes', 90, 'Lay the fingers on the string without pressing: it clicks instead of sounding. The × notes only keep the groove going, so the page does not wait for them.', '4.5 4.5x:.5 4.5:.5 2.7 4.5x:.5 4.5:.5 4.3 4.3x:.5 4.3:.5 2.5 4.3x:.5 4.3:.5'],
 ];
+/* The five shapes of the A minor pentatonic scale (A C D E G): the two frets on each string, thickest string first. */
+const BOX = [[5, 8, 5, 7, 5, 7, 5, 7, 5, 8, 5, 8], [8, 10, 7, 10, 7, 10, 7, 9, 8, 10, 8, 10], [10, 12, 10, 12, 10, 12, 9, 12, 10, 13, 10, 12], [12, 15, 12, 15, 12, 14, 12, 14, 13, 15, 12, 15], [15, 17, 15, 17, 14, 17, 14, 17, 15, 17, 15, 17]]
+  .map(frets => frets.map((f, i) => `${6 - (i >> 1)}.${f}`));
+const LOW5 = BOX[4].map(n => n.replace(/\d+$/, f => f - 12)), updown = s => [...s, ...[...s].reverse()], eighths = s => s.map(n => n + ':.5').join(' ');
+/* Runs a scale in little steps: from every note the same pattern, up and then down again. */
+const pattern = (s, steps) => { const go = s => s.slice(0, s.length - Math.max(...steps)).flatMap((_, i) => steps.map(k => s[i + k])); return eighths([...go(s), ...go([...s].reverse())]); };
+const PENTA = [
+  ['Open E minor pentatonic', 70, 'The easiest place to start: every string has one open note and one you press. The notes are E, G, A, B and D.', updown([0, 3, 0, 2, 0, 2, 0, 2, 0, 3, 0, 3].map((f, i) => `${6 - (i >> 1)}.${f}`)).join(' ')],
+  ['Shape 1, frets 5 to 8', 80, 'A minor pentatonic: A, C, D, E and G. This is the shape behind most rock and blues solos. Listen for the home note A: thickest string fret 5, D string fret 7, thinnest string fret 5.', updown(BOX[0]).join(' ')],
+  ['Shape 1 in groups of four', 70, 'Four notes up, then start again one note higher. This turns a scale into something that sounds like a solo.', pattern(BOX[0], [0, 1, 2, 3])],
+  ['Shape 1, skipping notes', 70, 'Play one note, leave one out, go back. Many of the skips cross to the next string, so watch your picking hand.', pattern(BOX[0], [0, 2])],
+  ['Shape 1 with hammer-ons and pull-offs', 70, 'Pluck each string once. On the way up hammer the second note, on the way down pull off to it.', updown(BOX[0]).map((n, i) => (i % 2 ? i < 12 ? 'h' : 'p' : '') + n + ':.5').join(' ')],
+  ['Shape 2, frets 7 to 10', 80, 'The same five notes, one step up the neck. The home note A is on the D string, fret 7, and the B string, fret 10.', updown(BOX[1]).join(' ')],
+  ['Shape 3, frets 9 to 13', 80, 'The home note A is on the A string, fret 12, and the B string, fret 10. Only the G string moves the hand back one fret.', updown(BOX[2]).join(' ')],
+  ['Shape 4, frets 12 to 15', 80, 'The home note A is on the A string, fret 12, and the G string, fret 14.', updown(BOX[3]).join(' ')],
+  ['Shape 5, frets 2 to 5', 80, 'It sits just below shape 1, and again 12 frets higher. The home note A is on both E strings, fret 5, and the G string, fret 2.', updown(LOW5).join(' ')],
+  ['Climbing the neck', 70, 'One long line through three shapes. Slides carry the hand from one to the next.', '6.3 6.5 5.3 5.5 s5.7 4.5 4.7 3.5 3.7 s3.9 2.8 2.10 1.8 1.10 s1.12 s1.10 1.8 2.10 2.8 3.9 s3.7 3.5 4.7 4.5 5.7 s5.5 5.3 6.5'],
+  ['All shapes joined', 70, 'Up shape 1, down shape 2, up 3, down 4 and up 5. A slide on an outer string leads into each new shape.', eighths(BOX.flatMap((s, i) => { const run = i % 2 ? [...s].reverse() : s; return i ? ['s' + run[0], ...run.slice(1)] : run; })) + ' 1.17v:2'],
+  ['A major pentatonic', 80, 'The bright sister: A, B, C♯, E and F♯. It is the same pattern as shape 1, three frets lower, but now home is under the little finger.', '6.5 5.2 5.4 4.2 4.4 3.2 3.4 2.2 2.5 1.2 1.5 1.2 2.5 2.2 3.4 3.2 4.4 4.2 5.4 5.2 6.5:4'],
+  ['A blues scale', 70, 'Shape 1 with one extra note, E♭, the blue note. Pass through it on the way to the next note; do not rest on it.', '6.5 6.8 5.5 5.6 5.7 4.5 4.7 3.5 3.7 3.8 2.5 2.8 1.5 1.8 1.5 2.8 2.5 3.8 3.7 3.5 4.7 4.5 5.7 5.6 5.5 6.8 6.5:2'],
+  ['Question and answer solo', 70, 'A short solo from shape 1 only. Each phrase asks, the next one answers and comes home to A. Then make up your own.', '2.5:.5 2.8:.5 1.5 2.8:.5 2.5:.5 3.7 3.5:.5 h3.7:.5 p3.5:.5 4.7:.5 4.7v:2 2.5:.5 2.8:.5 1.5 1.8:.5 p1.5:.5 2.8 3.7b2:1.5 3.5:.5 4.7v:2 5.5:.5 h5.7:.5 4.5:.5 h4.7:.5 3.5:.5 h3.7:.5 2.5 2.8b2:2 2.5 3.7 1.8:.5 p1.5:.5 2.8:.5 p2.5:.5 3.7:.5 p3.5:.5 4.7:.5 p4.5:.5 5.7 4.5 4.7v:2', { swing: true }],
+];
+TABS.splice(TABS.findIndex(t => t[0] === 'bass'), 0, ...PENTA.map(([name, bpm, tip, tab, more]) => ['guitar', name, bpm, tip, tab, { box: 'penta', ...more }]));
 for (const [group, name, bpm, tip, tab, more] of TABS) EXERCISES.push(Object.assign([name, tip, '', tab], { group, bpm, tab: true, twice: !/^Twelve/.test(tip), swing: false }, more));
 /* Reads that notation: notes with string, fret and marks, and the names of the chords. */
 function readTabText(txt, open) {
@@ -2420,10 +2444,51 @@ HANON.forEach(([focus, bars], i) => {
   EXERCISES.push(Object.assign([name, tip, hands[0].join(' ') + (i === 19 ? ' 52~1+60~5:2' : ' 48~1:2'), hands[1].join(' ') + (i === 19 ? ' 36~5+48~1:2' : ' 36~5:2')],
     { group: 'hanon', bpm: 60, swing: false, meter: 2, label: `${i + 1}. ${focus}` }));
 });
-EXERCISES.forEach((ex, i) => {
-  const box = $(ex.group || 'exercises');
-  box.append(new Option(ex.label || `${box.children.length + 1}. ${ex[0]}`, 'x' + i));
-});
+/* The exercise menu: [heading, instrument, exercises]. */
+const DRILLS = (() => {
+  const own = g => EXERCISES.map((ex, i) => [ex, i]).filter(([ex]) => (ex.box || ex.group || '') === g).map(([ex, i], k) => ({ kind: 'x' + i, name: ex.label || `${k + 1}. ${ex[0]}`, tip: ex.group === 'hanon' ? '' : ex[1] }));
+  return [['Two hands together, easiest first', 'piano', own('')], ['Hanon, The Virtuoso Pianist, part 1', 'piano', own('hanon')], ['Blues', 'piano', own('blues')], ['Jazz', 'piano', own('jazz')],
+    ['Guitar', 'guitar', own('guitar')], ['Guitar: pentatonic scales', 'guitar', own('penta')], ['Bass guitar', 'bass', own('bass')],
+    ['More', 'piano', [{ kind: 'scale', name: 'C major scale', tip: '' }, { kind: 'ode', name: 'Ode to Joy', tip: '' }]]];
+})();
+/* Those where every word starts a word of the name, heading, instrument or tip; numbers must match whole. Best first:
+   words side by side in the name, then the exercise's own number, then names and headings, then tips. */
+function findDrills(text) {
+  const split = t => simple(t.replace(/#/g, '♯').replace(/[–/:;,.()]/g, ' ')).split(/\s+/).filter(Boolean), words = split(text);
+  const same = (t, v) => /^\d+$/.test(v) ? t === v : t.startsWith(v);
+  const score = (x, head) => {
+    const name = split(x.name), tip = split(x.tip); let sum = 0;
+    for (const [i, v] of words.entries()) {
+      if (!name.concat(head).some(t => same(t, v))) { if (!tip.some(t => same(t, v))) return Infinity; sum += 1; }
+      if (i && name.some((t, k) => k && same(t, v) && same(name[k - 1], words[i - 1]))) sum -= 1;
+      if (/^\d+\. /.test(x.name) && name[0] === v) sum -= 0.5;
+    }
+    return sum;
+  };
+  return DRILLS.map(([title, on, list]) => {
+    const head = split(title + ' ' + on), found = list.map(x => ({ ...x, score: score(x, head) })).filter(x => x.score < Infinity).sort((a, b) => a.score - b.score);
+    return { title, found, score: (on === cfg.instrument ? 0 : 0.75) + (found.length ? found[0].score : 0) };
+  }).filter(g => g.found.length).sort((a, b) => a.score - b.score);
+}
+function listDrills() {
+  const el = (tag, set, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; }, groups = findDrills($('findDrill').value);
+  $('drillList').replaceChildren(...groups.map(g => el('section', {}, el('h3', { textContent: g.title }), el('ul', {}, ...g.found.map(x => {
+    const pick = el('button', { className: 'pick', onclick: () => openDrill(x.kind) }, x.name);
+    if (x.tip) pick.append(el('small', { textContent: x.tip }));
+    if (song && song.drill === x.kind) pick.setAttribute('aria-current', 'true');
+    return el('li', {}, pick);
+  })))));
+  $('drillList').scrollTop = 0;
+  $('drillNote').textContent = groups.length ? '' : 'No exercise matches. Try fewer letters or another word.';
+}
+function openDrill(kind) { showDrills(false); demo(kind); }
+function showDrills(on) {
+  $('openDrills').setAttribute('aria-expanded', on);
+  $('drills').hidden = !on;
+  if (!on) return;
+  $('findDrill').value = ''; placePanel($('openDrills'), $('drills'));
+  listDrills(); $('findDrill').focus();
+}
 const PITCH = { C: 0, D: 2, F: 5, 'F♯': 6, G: 7, A: 9 }, TONES = { '': [0, 4, 7], m: [0, 3, 7], 7: [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11] };
 const chordNow = () => song.named && song.named.find(c => time < c.end);
 
@@ -2469,7 +2534,8 @@ function demo(kind) {
   const bar = ex && ex.meter || 4;
   for (let b = 0; b < beats; b += bar) measures.push({ t: b * beat, b, len: bar, num: bar, den: 4, sf: 0, sure: true });
   const jam = ex && ex.jam;
-  loadSong({ bars: measures.map(m => m.t), measures, named, jam, length: beats * beat, parts: ['R', 'L'].filter(h => parts[h].length).map(h => ({ id: h, name: jazz && ex.group === 'bass' ? (h === 'R' ? 'Band: chords' : 'Bass') : ex && ex.tab ? 'Guitar' : jam ? (h === 'R' ? 'Band: chords' : 'Band: bass') : h === 'R' ? 'Right hand' : 'Left hand', ch: 0, role: jam ? 'backing' : h, notes: parts[h], ...(ex && ex.tab ? { tuning: standard() } : {}) })) }, ex ? ex[0] : kind === 'scale' ? 'C major scale' : 'Ode to Joy');
+  loadSong({ bars: measures.map(m => m.t), measures, named, jam, scale: !!(ex && ex.box), length: beats * beat, parts: ['R', 'L'].filter(h => parts[h].length).map(h => ({ id: h, name: jazz && ex.group === 'bass' ? (h === 'R' ? 'Band: chords' : 'Bass') : ex && ex.tab ? 'Guitar' : jam ? (h === 'R' ? 'Band: chords' : 'Band: bass') : h === 'R' ? 'Right hand' : 'Left hand', ch: 0, role: jam ? 'backing' : h, notes: parts[h], ...(ex && ex.tab ? { tuning: standard() } : {}) })) }, ex ? ex[0] : kind === 'scale' ? 'C major scale' : 'Ode to Joy');
+  song.drill = kind;
   if (ex && $('notice').hidden) {
     const i = EXERCISES.indexOf(ex) + 1, next = EXERCISES[i] && ['guitar', 'bass', 'hanon'].every(g => (EXERCISES[i].group === g) === (ex.group === g)) ? EXERCISES[i] : null;
     notice(ex[1], next && { label: `Next: ${next[0]}`, run: () => demo('x' + i) });
@@ -2822,18 +2888,24 @@ $('file').onchange = e => { const files = [...e.target.files]; e.target.value = 
 $('openSongs').onclick = () => showSongs($('library').hidden);
 $('find').oninput = () => { $('undoRow').hidden = true; listSongs(); };
 $('undo').onclick = async () => { try { await putSong(removed); } catch { return; } $('undoRow').hidden = true; await readSongs(); listSongs(); $('find').focus(); };
-$('library').addEventListener('keydown', e => {
-  if (e.key === 'Escape') { e.stopPropagation(); showSongs(false); $('openSongs').focus(); return; }
-  if (e.target === $('find') && e.key === 'Enter') { const x = findSongs($('find').value)[0]; if (x) { e.preventDefault(); openSong(x); $('openSongs').blur(); } return; }
-  if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !e.target.matches('[type=radio], [type=text]')) {   // walk through the list
-    e.preventDefault(); e.stopPropagation();
-    const all = [$('find'), ...document.querySelectorAll('#songList .pick')], li = e.target.closest('li'), i = all.indexOf(li ? li.querySelector('.pick') : e.target);
-    all[Math.max(0, Math.min(all.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))].focus();
-  } else if (e.target.closest('#songList')) e.stopPropagation();
-});
-document.addEventListener('pointerdown', e => { if (!$('library').hidden && !e.target.closest('#library, #openSongs')) showSongs(false); }, true);
-addEventListener('resize', () => { if (!$('library').hidden && innerWidth !== showSongs.wide) showSongs(false); });
-$('demo').onchange = e => { if (e.target.value) demo(e.target.value); e.target.value = ''; };
+$('openDrills').onclick = () => showDrills($('drills').hidden);
+$('findDrill').oninput = listDrills;
+/* Both panels: Escape closes, Enter opens the first match, the arrow keys walk through the list. */
+for (const [box, button, find, list, show, first] of [
+  ['library', 'openSongs', 'find', 'songList', showSongs, () => { const x = findSongs($('find').value)[0]; return x && (() => openSong(x)); }],
+  ['drills', 'openDrills', 'findDrill', 'drillList', showDrills, () => { const g = findDrills($('findDrill').value)[0]; return g && (() => openDrill(g.found[0].kind)); }]]) {
+  $(box).addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.stopPropagation(); show(false); $(button).focus(); return; }
+    if (e.target === $(find) && e.key === 'Enter') { const go = first(); if (go) { e.preventDefault(); go(); $(button).blur(); } return; }
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !e.target.matches('[type=radio], [type=text]')) {
+      e.preventDefault(); e.stopPropagation();
+      const all = [$(find), ...$(list).querySelectorAll('.pick')], li = e.target.closest('li'), i = all.indexOf(li ? li.querySelector('.pick') : e.target);
+      all[Math.max(0, Math.min(all.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))].focus();
+    } else if (e.target.closest('#' + list)) e.stopPropagation();
+  });
+  document.addEventListener('pointerdown', e => { if (!$(box).hidden && !e.target.closest(`#${box}, #${button}`)) show(false); }, true);
+  addEventListener('resize', () => { if (!$(box).hidden && innerWidth !== placePanel.wide) show(false); });
+}
 $('connect').onclick = connect;
 $('play').onclick = () => playing ? pause() : play();
 $('restart').onclick = () => { seek(startTime()); resetScore(); };

@@ -11,7 +11,8 @@ A piano, guitar and bass trainer in one web page. Open a MIDI, MusicXML or Guita
 - **Wait for me** stops the song until you play the right notes
 - Virtual hands with suggested fingering, on by default (**Show hands**, also in Settings), in full colour or as an outline
 - **Show sheet** shows the written music above the falling notes
-- **Exercises** has eleven short two-hand coordination exercises for beginners, easiest first
+- **Exercises** opens a searchable list. Type any words, such as `pentatonic`, `left hand` or `bass slides`; the exercises for your instrument come first
+- Eleven short two-hand coordination exercises for beginners, easiest first
 - **Hanon**: the first 20 exercises of *The Virtuoso Pianist*, with the original fingering
 - **Blues and jazz**: 12-bar blues, shuffle, walking bass, licks, 2-5-1 and jazz blues, plus two **jams** where the computer plays the band and the keys that fit are marked
 - Practise both hands or one, at 25% to 180% speed
@@ -33,7 +34,7 @@ A tab from Guitar Pro or MusicXML keeps its own strings, frets, tuning and capo.
 | ↓ ↑ | Strum down or up | |
 | PM, ×, ◇, T | Palm mute, dead note, harmonic, tap | |
 
-The guitar exercises go from open strings and first chords to barre chords, slides, bends and a blues shuffle. Play along with a MIDI guitar, or click the frets. Listening through the microphone works for the bass only.
+The guitar exercises go from open strings and first chords to barre chords, slides, bends and a blues shuffle. A second set of 14 teaches the pentatonic scales: all five shapes of A minor, joining them along the neck, the major and blues versions, and a short solo. Play along with a MIDI guitar, or click the frets. Listening through the microphone works for the bass only.
 
 ## Bass guitar
 
