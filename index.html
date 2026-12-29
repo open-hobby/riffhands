@@ -278,6 +278,7 @@ body.drop #stage::after { content: "Drop the MIDI file here"; position: absolute
     <h2>Hands</h2>
     <label class="row"><span>Hand size</span><select id="handSize"><option value="0.88">Small</option><option value="1">Medium</option><option value="1.12">Large</option></select></label>
     <p class="hint">Changes how far the suggested fingering will stretch.</p>
+    <label class="row"><span>Hand style</span><select id="handStyle"><option value="full">Full colour</option><option value="outline">Outline only</option></select></label>
     <label class="row"><span>Skin tone</span><select id="skin"><option value="light">Light</option><option value="medium">Medium</option><option value="tan">Tan</option><option value="dark">Dark</option></select></label>
     <h2>Sound and display</h2>
     <label class="row"><span>Volume</span><input id="volume" type="range" min="0" max="1" step="0.01"></label>
@@ -1074,7 +1075,7 @@ const COLOR = { R: '#f2b13c', L: '#57c3d8', good: '#6fd08c', bad: '#ff6b5e' };
 const PRESETS = { 25: 48, 32: 41, 37: 48, 49: 36, 54: 36, 61: 36, 73: 28, 76: 28, 88: 21 };
 const { isBlack, noteName } = Core;
 
-const cfg = Object.assign({ count: 88, low: 21, handSize: 1, skin: 'medium', volume: 0.7, mySound: true, names: false, speed: 1, wait: true, hands: true, sheet: false, holdRepeats: true, holdLong: true, chords: true, v: 2, instrument: 'piano', frets: 20, lowString: 'bottom', mic: '', midiShift: 0, midiStrings: null, practice: 'both', input: 'all' }, (() => {
+const cfg = Object.assign({ count: 88, low: 21, handSize: 1, skin: 'medium', handStyle: 'full', volume: 0.7, mySound: true, names: false, speed: 1, wait: true, hands: true, sheet: false, holdRepeats: true, holdLong: true, chords: true, v: 2, instrument: 'piano', frets: 20, lowString: 'bottom', mic: '', midiShift: 0, midiStrings: null, practice: 'both', input: 'all' }, (() => {
   try {
    const saved = JSON.parse(localStorage.getItem('piano-practice')) || {};
     if (!('holdLong' in saved)) delete saved.holdRepeats;          // its default changed to on
@@ -1820,6 +1821,7 @@ $('detect').onclick = async () => {
 $('input').onchange = e => { cfg.input = e.target.value; save(); refreshInputs(); };
 $('octave').onchange = e => { octave = +e.target.value; rebuild(); };
 $('handSize').onchange = e => { cfg.handSize = +e.target.value; save(); rebuild(); };
+$('handStyle').onchange = e => { cfg.handStyle = e.target.value; $('skin').disabled = cfg.handStyle === 'outline'; save(); };
 $('skin').onchange = e => { cfg.skin = e.target.value; save(); };
 $('volume').oninput = e => { cfg.volume = +e.target.value; if (master) master.gain.value = cfg.volume; save(); };
 $('mySound').onchange = e => { cfg.mySound = e.target.checked; save(); };
@@ -2182,8 +2184,31 @@ function paintHand(g, h, hand, st) {
   g.globalAlpha = 1;
   g.fillStyle = hand === 'R' ? '#7a5518' : '#1f5c6b'; g.strokeStyle = COLOR[hand]; g.lineWidth = line * 1.3; g.fill(h.cuff); g.stroke(h.cuff);
 }
+/* The outline style: only the edges of the hand, so the keys, strings and falling notes stay visible.
+   all('stroke' | 'fill') draws the whole hand; a dark rim keeps the line readable on white keys. */
+function paintOutline(g, h, st, col, all) {
+  const a = Math.max(1.4, h.u * 0.05), pen = (c, wide) => { g.strokeStyle = c; g.lineWidth = wide; };
+  g.lineCap = g.lineJoin = 'round';
+  pen('rgba(20,17,15,.75)', a * 4); all('stroke'); pen(col, a * 2); all('stroke');
+  g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; all('fill'); g.globalCompositeOperation = 'source-over';
+  for (let f = 1; f <= 5; f++) {
+    const F = h.fingers[f];
+    if (!F) continue;
+    const clear = () => { g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.fill(F.full); g.globalCompositeOperation = 'source-over'; };
+    clear();                                                       // hides the lines of the finger behind it
+    pen('rgba(20,17,15,.75)', a * 4); g.stroke(F.edge); pen(col, a * 2); g.stroke(F.edge);
+    clear();                                                       // keeps only the outer half of the line, without loops inside the bend
+    if (st.down.has(f)) { const [x, y] = F.point(1); g.save(); g.clip(F.full); g.fillStyle = st.color || col; g.beginPath(); g.arc(x, y, F.r(1) * 1.25, 0, 7); g.fill(); g.restore(); }
+  }
+}
+/* The number on a finger that is not playing. */
+function idleNumber(text, x, y, soon) {
+  if (cfg.handStyle === 'outline' && !soon) { ctx.lineJoin = 'round'; ctx.lineWidth = Math.max(2, parseFloat(ctx.font.match(/[\d.]+px/)[0]) * 0.22); ctx.strokeStyle = 'rgba(20,17,15,.8)'; ctx.strokeText(text, x, y); }
+  ctx.fillStyle = soon ? '#fff' : cfg.handStyle === 'outline' ? '#f3ecdf' : cfg.skin === 'dark' ? 'rgba(255,255,255,.75)' : 'rgba(40,20,10,.7)';
+  ctx.fillText(text, x, y);
+}
 function drawHand(st, away) {
-  const hand = st.hand, dir = hand === 'R' ? 1 : -1, col = COLOR[hand];
+  const hand = st.hand, dir = hand === 'R' ? 1 : -1, col = COLOR[hand], bare = cfg.handStyle === 'outline';
   // Work only on the part of the canvas the hand covers; full-size layers are slow.
   const layer = (alpha, pose, paint) => {
     const xs = pose.tip.slice(1).map(t => t.x).concat(pose.c - w * 3.5, pose.c + w * 3.5), slide = away * keyH * 0.45;
@@ -2197,19 +2222,20 @@ function drawHand(st, away) {
     paint();
     ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(off, bx, by, bw, bh, bx / dpr, by / dpr, bw / dpr, bh / dpr); ctx.restore();
   };
-  if (away < 0.3 && st.next && Math.abs(st.next.c - st.pose.c) > w * 0.6) layer(0.65, st.next, () => {
+  if (away < 0.3 && st.next && Math.abs(st.next.c - st.pose.c) > w * 0.6) layer(bare ? 0.45 : 0.65, st.next, () => {
     const parts = handShape(st.next, dir).parts;
-    octx.lineJoin = 'round'; octx.strokeStyle = col; octx.lineWidth = 4;
+    octx.lineJoin = 'round'; octx.strokeStyle = col; octx.lineWidth = 4; if (bare) octx.setLineDash([7, 8]);
     for (const p of parts) octx.stroke(p);
+    octx.setLineDash([]);
     octx.globalCompositeOperation = 'destination-out';
     for (const p of parts) octx.fill(p);
   });
   const shape = handShape(st.pose, dir);
-  layer(0.28 * (1 - away), st.pose, () => {                        // shadow on the keys
+  if (!bare) layer(0.28 * (1 - away), st.pose, () => {                        // shadow on the keys
     octx.translate(w * 0.13, w * 0.17); octx.fillStyle = '#000';
     for (const p of shape.parts) octx.fill(p);
   });
-  layer(0.94 - 0.64 * away, st.pose, () => paintHand(octx, shape, hand, st));
+  layer(0.94 - 0.64 * away, st.pose, () => bare ? paintOutline(octx, shape, st, col, how => { for (const p of shape.parts) octx[how](p); }) : paintHand(octx, shape, hand, st));
   if (away > 0.3) return;
   const r = Math.max(6, shape.u * 0.3);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `700 ${Math.max(10, r * 1.25)}px system-ui, sans-serif`;
@@ -2220,8 +2246,7 @@ function drawHand(st, away) {
       ctx.fillStyle = on ? col : '#14110f'; ctx.strokeStyle = on ? '#14110f' : col; ctx.lineWidth = on ? 1.5 : Math.max(2, w * 0.09);
       ctx.fill(); ctx.stroke();
     }
-    ctx.fillStyle = on ? '#14110f' : soon ? '#fff' : cfg.skin === 'dark' ? 'rgba(255,255,255,.75)' : 'rgba(40,20,10,.7)';
-    ctx.fillText(f, x, y + 0.5);
+    if (on) { ctx.fillStyle = '#14110f'; ctx.fillText(f, x, y + 0.5); } else idleNumber(f, x, y + 0.5, soon);
   }
 }
 /* Chord names ride on the ribbons, with a line joining the chord's lowest and highest notes. */
@@ -2460,7 +2485,7 @@ function paintFretHand(g, h, st, behind) {
 function drawFretHand(color) {
   const st = handState('L');
   if (!st) return;
-  const mirror = cfg.lowString !== 'top', { u, cy } = neck, edge = cy + neck.h / 2, Y = y => mirror ? 2 * cy - y : y;
+  const mirror = cfg.lowString !== 'top', { u, cy } = neck, edge = cy + neck.h / 2, bare = cfg.handStyle === 'outline', Y = y => mirror ? 2 * cy - y : y;
   st.color = color;
   const behind = g => { const p = new Path2D(); p.rect(-9999, edge, 29999, 9999); g.clip(p); };
   const layer = (alpha, pose, paint) => {
@@ -2471,7 +2496,7 @@ function drawFretHand(color) {
     octx.clearRect(left, up, wide, tall);
     octx.setTransform(dpr, 0, 0, mirror ? -dpr : dpr, 0, mirror ? 2 * cy * dpr : 0);
     paint();
-    if (mirror) {                                                  // here the hand is over the falling notes: let them show through
+    if (mirror && !bare) {                                                  // here the hand is over the falling notes: let them show through
       const see = octx.createLinearGradient(0, edge + u * 0.4, 0, edge + u * 2.4);
       see.addColorStop(0, '#000'); see.addColorStop(1, 'rgba(0,0,0,.6)');
       octx.globalCompositeOperation = 'destination-in'; octx.fillStyle = see; octx.fillRect(-9999, cy - 9999, 29999, 19999);
@@ -2479,14 +2504,16 @@ function drawFretHand(color) {
     ctx.save(); ctx.globalAlpha = alpha; ctx.drawImage(off, left, up, wide, tall, left / dpr, up / dpr, wide / dpr, tall / dpr); ctx.restore();
   };
   const each = (g, h, how) => { g.save(); behind(g); g[how](h.palm); g.restore(); for (let f = 2; f <= 5; f++) g[how](h.fingers[f].full); };
-  if (st.next && Math.abs(st.next.c - st.pose.c) > u * 0.9) layer(0.65, st.next, () => {
+  if (st.next && Math.abs(st.next.c - st.pose.c) > u * 0.9) layer(bare ? 0.45 : 0.65, st.next, () => {
     const next = fretShape(st.next);
-    octx.lineJoin = 'round'; octx.strokeStyle = '#f3ecdf'; octx.lineWidth = 3; each(octx, next, 'stroke');
+    octx.lineJoin = 'round'; octx.strokeStyle = '#f3ecdf'; octx.lineWidth = 3; if (bare) octx.setLineDash([7, 8]); each(octx, next, 'stroke'); octx.setLineDash([]);
     octx.globalCompositeOperation = 'destination-out'; each(octx, next, 'fill');
   });
   const shape = fretShape(st.pose);
-  layer(0.35, st.pose, () => { octx.translate(u * 0.14, mirror ? -u * 0.14 : u * 0.14); octx.fillStyle = '#000'; each(octx, shape, 'fill'); });
-  layer(0.97, st.pose, () => paintFretHand(octx, shape, st, behind));
+  if (!bare) layer(0.35, st.pose, () => { octx.translate(u * 0.14, mirror ? -u * 0.14 : u * 0.14); octx.fillStyle = '#000'; each(octx, shape, 'fill'); });
+  layer(0.97, st.pose, () => bare ? paintOutline(octx, shape, st, '#f3ecdf', how => {
+    octx.save(); behind(octx); octx[how](shape.arm); octx.restore(); each(octx, shape, how);
+  }) : paintFretHand(octx, shape, st, behind));
   const r = Math.max(6, u * 0.25);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = `700 ${Math.max(10, r * 1.25)}px system-ui, sans-serif`;
   for (let f = 2; f <= 5; f++) {
@@ -2496,8 +2523,7 @@ function drawFretHand(color) {
       ctx.fillStyle = on ? color : '#14110f'; ctx.strokeStyle = on ? '#14110f' : color; ctx.lineWidth = on ? 1.5 : Math.max(2, u * 0.08);
       ctx.fill(); ctx.stroke();
     }
-    ctx.fillStyle = on ? '#14110f' : soon ? '#fff' : cfg.skin === 'dark' ? 'rgba(255,255,255,.75)' : 'rgba(40,20,10,.7)';
-    ctx.fillText(f - 1, x, y + 0.5);
+    if (on) { ctx.fillStyle = '#14110f'; ctx.fillText(f - 1, x, y + 0.5); } else idleNumber(f - 1, x, y + 0.5, soon);
   }
 }
 /* Where a pitch the player sounds is shown: the written place, the clicked place, or else the nearest to the hand. */
@@ -2859,7 +2885,7 @@ function dragToScroll(el, axis, sign, rate, ok) {
 dragToScroll(cv, 'clientY', 1, fallRate, e => e.clientY - cv.getBoundingClientRect().top < keyTop - 4);
 dragToScroll($('sheet'), 'clientX', -1, sheetRate, () => true);
 
-$('handSize').value = String(cfg.handSize); $('skin').value = cfg.skin; $('volume').value = cfg.volume; $('mySound').checked = cfg.mySound;
+$('handSize').value = String(cfg.handSize); $('skin').value = cfg.skin; $('handStyle').value = cfg.handStyle; $('skin').disabled = cfg.handStyle === 'outline'; $('volume').value = cfg.volume; $('mySound').checked = cfg.mySound;
 $('names').checked = cfg.names; $('holdRepeats').checked = cfg.holdRepeats; $('holdLong').checked = cfg.holdLong; $('chords').checked = cfg.chords; $('practice').value = cfg.practice;
 syncKeys(); syncToggles(); syncInstrument(); refreshInputs();
 const siteTitle = document.title;

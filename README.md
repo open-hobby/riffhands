@@ -6,7 +6,7 @@ A piano and bass guitar trainer in one web page. Open a MIDI file, connect your 
 
 - Falling notes above a keyboard set to the size of your own (25 to 88 keys, or any custom range)
 - **Wait for me** stops the song until you play the right notes
-- Virtual hands with suggested fingering, on by default (**Show hands**, also in Settings)
+- Virtual hands with suggested fingering, on by default (**Show hands**, also in Settings), in full colour or as an outline
 - **Show sheet** shows the written music above the falling notes
 - **Exercises** has eleven short two-hand coordination exercises for beginners, easiest first
 - **Hanon**: the first 20 exercises of *The Virtuoso Pianist*, with the original fingering
