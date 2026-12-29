@@ -7,6 +7,7 @@ A piano, guitar and bass trainer in one web page. Open a MIDI, MusicXML or Guita
 - Falling notes above a keyboard set to the size of your own (25 to 88 keys, or any custom range)
 - Opens MIDI (`.mid`) and MusicXML (`.musicxml`, `.xml`, `.mxl`) files; repeats are played out, and fingering printed in the score is used
 - Opens Guitar Pro tabs (`.gp`, `.gpx`, `.gp5`, `.gp4`, `.gp3`), with their playing marks
+- Reads tabs and chord sheets written as plain text. Open the file, or copy the tab from a web page and paste it anywhere on this page
 - **My songs** keeps every file you open in your browser, with search, your own names and one to five stars
 - **Wait for me** stops the song until you play the right notes
 - Virtual hands with suggested fingering, on by default (**Show hands**, also in Settings), in full colour or as an outline
@@ -34,7 +35,17 @@ A tab from Guitar Pro or MusicXML keeps its own strings, frets, tuning and capo.
 | ↓ ↑ | Strum down or up | |
 | PM, ×, ◇, T | Palm mute, dead note, harmonic, tap | |
 
-The guitar exercises go from open strings and first chords to barre chords, slides, bends and a blues shuffle. A second set of 14 teaches the pentatonic scales: all five shapes of A minor, joining them along the neck, the major and blues versions, and a short solo. Play along with a MIDI guitar, or click the frets. Listening through the microphone works for the bass only.
+The guitar exercises go from open strings and first chords to barre chords, slides, bends and a blues shuffle. A second set of 14 teaches the pentatonic scales: all five shapes of A minor, joining them along the neck, the major and blues versions, and a short solo.
+
+Play along in one of three ways:
+
+- **A real guitar:** click **Listen to my guitar** and allow the microphone or audio interface. The page checks the single notes and chords the song asks for, also while other strings ring on. If a chord is not right, it says which notes it could not hear. It can't tell which string you use for a note, and may let through a close relative of a chord, such as G7 for G. Use headphones, and tune first.
+- **A MIDI guitar:** connect it and use **Settings → Set up my MIDI guitar**.
+- **The mouse:** click the frets.
+
+### Text tabs
+
+The rhythm of a text tab comes from the counting line under the staff (`1 + 2 +` or `1 e & a`). Without one, it comes from where the frets stand in the bar. Hammer-ons, pull-offs, slides, bends, dead notes, triplets, repeats, tuning and capo are read. Chord sheets have no rhythm, so each chord gets one bar.
 
 ## Bass guitar
 
@@ -66,5 +77,7 @@ Guitar Pro files are read by [alphaTab](https://github.com/CoderLine/alphaTab) 1
 Piano sound: [Salamander Grand Piano](https://archive.org/details/SalamanderGrandPianoV3) by Alexander Holm ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), a selection of notes as MP3.
 
 Bass sound: [Bass Guitar YR](https://freepats.zenvoid.org/ElectricGuitar/clean-electric-bass.html) by Andrea Biasior for FreePats (public domain, CC0).
+
+The chord listening was tuned on recordings from [GuitarSet](https://zenodo.org/records/3371780) (CC BY 4.0). None of them are included.
 
 Guitar sound: [FS Bridge Small](https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html) from the FreePats project (public domain, CC0).

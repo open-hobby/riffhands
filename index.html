@@ -80,7 +80,7 @@
      "name": "Can I learn my own songs?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Yes. Open any MIDI (.mid), MusicXML (.musicxml, .xml, .mxl) or Guitar Pro (.gp, .gpx, .gp5, .gp4, .gp3) file or drop it on the page. It picks the parts for your hands, suggests fingering and can show the sheet music."
+      "text": "Yes. Open any MIDI (.mid), MusicXML (.musicxml, .xml, .mxl) or Guitar Pro (.gp, .gpx, .gp5, .gp4, .gp3) file or drop it on the page. Text tabs and chord sheets work too: open the file, or copy the text and paste it on the page. It picks the parts for your hands, suggests fingering and can show the sheet music."
      }
     },
     {
@@ -96,7 +96,7 @@
      "name": "Does it work for guitar?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "Yes. Choose Guitar to get a six-string fretboard with chords and the finger for every note. Tabs from Guitar Pro or MusicXML keep their strings and frets, and slides, hammer-ons, pull-offs, bends and vibrato are shown on the falling notes and by the moving fingers. Play along with a MIDI guitar or click the frets."
+      "text": "Yes. Choose Guitar to get a six-string fretboard with chords and the finger for every note. Tabs from Guitar Pro or MusicXML keep their strings and frets, and slides, hammer-ons, pull-offs, bends and vibrato are shown on the falling notes and by the moving fingers. It can listen to a real guitar through the microphone, follow a MIDI guitar, or you can click the frets."
      }
     },
     {
@@ -222,18 +222,18 @@ input[type=search], input[type=text] { font: inherit; color: inherit; background
 .stars input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
 .stars:focus-within:has(:focus-visible) { outline: 2px solid var(--ivory); }
 #songNote:empty { display: none; } #songNote, #undoRow { margin: 0; }
-body.drop #stage::after { content: "Drop the MIDI or MusicXML file here"; position: absolute; inset: 12px; border: 2px dashed var(--ivory); border-radius: 12px; display: grid; place-items: center; font-size: 22px; background: rgba(20,17,15,.8); }
+body.drop #stage::after { content: "Drop the song or tab here"; position: absolute; inset: 12px; border: 2px dashed var(--ivory); border-radius: 12px; display: grid; place-items: center; font-size: 22px; background: rgba(20,17,15,.8); }
 @media (max-width: 700px) { #score { top: 56px; } }
 </style>
 </head>
 <body>
 <header class="bar">
   <h1 id="song">RiffHands: free piano, guitar and bass trainer</h1>
-  <span class="file primary">Open song<input id="file" type="file" multiple accept=".mid,.midi,.kar,.rmi,.musicxml,.xml,.mxl,.gp,.gp3,.gp4,.gp5,.gpx,audio/midi,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml" aria-label="Open song, a MIDI, MusicXML or Guitar Pro file" title="Upload a MIDI file (.mid), a MusicXML score (.musicxml, .xml or .mxl) or a Guitar Pro tab (.gp, .gpx, .gp5, .gp4 or .gp3). It stays in your browser."></span>
+  <span class="file primary">Open song<input id="file" type="file" multiple aria-label="Open song: a MIDI, MusicXML, Guitar Pro or text tab file" title="Upload a MIDI file (.mid), a MusicXML score (.musicxml, .xml or .mxl) or a Guitar Pro tab (.gp, .gpx, .gp5, .gp4 or .gp3), or a tab or chord sheet as plain text. You can also paste a text tab anywhere on the page. It stays in your browser."></span>
   <button id="openSongs" aria-expanded="false" aria-controls="library">My songs</button>
   <button id="openDrills" aria-expanded="false" aria-controls="drills">Exercises</button>
   <label class="inline">Instrument <select id="instrument"><option value="piano">Piano</option><option value="guitar">Guitar</option><option value="bass">Bass guitar</option></select></label>
-  <button id="listen" data-for="bass" aria-pressed="false" title="Follow a real bass through the microphone or an audio interface">Listen to my bass</button>
+  <button id="listen" data-for="bass guitar" aria-pressed="false" title="Follow your real instrument through the microphone or an audio interface">Listen to my bass</button>
   <button id="connect">Connect piano</button>
   <button id="openHelp">Help</button>
   <button id="openSettings" aria-expanded="false" aria-controls="settings">Settings</button>
@@ -284,10 +284,11 @@ body.drop #stage::after { content: "Drop the MIDI or MusicXML file here"; positi
       <label class="row"><span>Number of frets</span><select id="frets"><option>20</option><option>21</option><option>22</option><option>24</option></select></label>
       <label class="row"><span>Lowest string</span><select id="lowString"><option value="bottom">At the bottom, like tab</option><option value="top">At the top, like a mirror</option></select></label>
       <p class="hint" id="neckHint"></p>
-      <div data-for="bass">
-      <h2>Your real bass</h2>
+      <div>
+      <h2>Your real <span class="neckName">bass</span></h2>
       <label class="row"><span>Sound input</span><select id="mic"><option value="">Default</option></select></label>
-      <p class="hint">Choose <b>Listen to my bass</b> at the top. Use headphones, so the page hears only you. The sound stays in your browser.</p>
+      <p class="hint">Choose <b>Listen to my <span class="neckName">bass</span></b> at the top. Use headphones, so the page hears only you, and tune your instrument first. The sound stays in your browser.</p>
+      <p class="hint" data-for="guitar">The page checks the notes and chords the song asks for. It can't tell which string you use for a note, and may let through a close relative of a chord, like G7 for G.</p>
       </div>
       <h2>Your MIDI guitar or bass</h2>
       <button id="tune">Set up my MIDI guitar</button>
@@ -341,8 +342,9 @@ body.drop #stage::after { content: "Drop the MIDI or MusicXML file here"; positi
     <li>Teach two-hand coordination, the 12-bar blues, walking bass, the blues scale and jazz 2-5-1 chords, step by step.</li>
     <li>Train your fingers with the first 20 Hanon exercises from The Virtuoso Pianist, with the original fingering.</li>
     <li>Play a backing band to jam and improvise with, marking the notes that fit.</li>
-    <li>Turn into a guitar trainer: chords, strumming, slides, hammer-ons, pull-offs and bends, shown by the fretting hand.</li>
+    <li>Turn into a guitar trainer: chords, strumming, slides, hammer-ons, pull-offs and bends, shown by the fretting hand. It can listen to a real guitar: single notes and whole chords.</li>
     <li>Turn into a bass guitar trainer with a four-string fretboard, fretting hand and tab. It can listen to a real bass.</li>
+    <li>Read tabs and chord sheets written as text. Open the file, or copy the text and paste it on this page.</li>
   </ul>
   <h3>Reading the guitar and bass notes</h3>
   <ul>
@@ -361,9 +363,9 @@ body.drop #stage::after { content: "Drop the MIDI or MusicXML file here"; positi
   <dl>
     <dt>Is RiffHands free?</dt><dd>Yes. It is free, has no ads and needs no account or installation. It runs in the browser and the source is on GitHub.</dd>
     <dt>How do I connect my piano?</dt><dd>Connect a digital piano or MIDI keyboard by USB or Bluetooth, open the page in Chrome, Edge or Firefox, click Connect piano and allow MIDI access.</dd>
-    <dt>Can I learn my own songs?</dt><dd>Yes. Open any MIDI (.mid), MusicXML (.musicxml, .xml, .mxl) or Guitar Pro (.gp, .gpx, .gp5, .gp4, .gp3) file or drop it on the page. It picks the parts for your hands, suggests fingering and can show the sheet music.</dd>
+    <dt>Can I learn my own songs?</dt><dd>Yes. Open any MIDI (.mid), MusicXML (.musicxml, .xml, .mxl) or Guitar Pro (.gp, .gpx, .gp5, .gp4, .gp3) file or drop it on the page. Text tabs and chord sheets work too: open the file, or copy the text and paste it on the page. It picks the parts for your hands, suggests fingering and can show the sheet music.</dd>
     <dt>What does Wait for me do?</dt><dd>The song stops at each note until you play the right one, so you can learn at your own speed.</dd>
-    <dt>Does it work for guitar?</dt><dd>Yes. Choose Guitar to get a six-string fretboard with chords and the finger for every note. Tabs from Guitar Pro or MusicXML keep their strings and frets, and slides, hammer-ons, pull-offs, bends and vibrato are shown on the falling notes and by the moving fingers. Play along with a MIDI guitar or click the frets.</dd>
+    <dt>Does it work for guitar?</dt><dd>Yes. Choose Guitar to get a six-string fretboard with chords and the finger for every note. Tabs from Guitar Pro or MusicXML keep their strings and frets, and slides, hammer-ons, pull-offs, bends and vibrato are shown on the falling notes and by the moving fingers. It can listen to a real guitar through the microphone, follow a MIDI guitar, or you can click the frets.</dd>
     <dt>Does it work for bass guitar?</dt><dd>Yes. Choose Bass guitar to get a four-string fretboard with string, fret and finger for every note, and tab. It can follow a real bass through the microphone or an audio interface, or a MIDI guitar.</dd>
     <dt>Can I use it without a piano?</dt><dd>Yes. Click the keys or frets on the screen, or just watch and listen. It also works offline if you download the page.</dd>
     <dt>Are my files uploaded?</dt><dd>No. Your files and sound from your microphone stay in your browser. Songs you open are kept there under My songs, with the names and stars you give them.</dd>
@@ -1697,6 +1699,165 @@ const Core = (() => {
     assignRoles(out);
     return { parts: out, bars: measures.map(m => m.t), measures, tab: true };
   }
+  /* ----- Tabs and chords written as plain text ----- */
+  /* Tab lines hold strings of dashes, frets and playing marks. The rhythm comes from the counting line below a staff
+     (1 + 2 + or 1 e & a), or else from where a fret stands in its bar. Without tab, lines of chord names are read. */
+  const TAB_ROW = /^(\s*(?:[A-Ga-g][#b♯♭]?\d?)?\s*)([|:\]‖┃-][-|:‖┃\dhpbrstvxXHPSTV~\/\\().<>=^*+' ]*)/;
+  function tabRow(line) {
+    const m = TAB_ROW.exec(line); if (!m) return null;
+    const body = m[2].replace(/\|\s*\(?\d?[xX]?\s*\d?\)?\s*$/, '|').trimEnd(), dashes = body.split('-').length - 1;
+    return dashes >= 4 && dashes / body.replace(/\s/g, '').length >= 0.3 ? { label: m[1].trim(), from: m[1].length, text: ' '.repeat(m[1].length) + body, rest: line.slice(m[1].length + body.length) } : null;
+  }
+  const letterPitch = s => { const m = /^([A-Ga-g])([#♯b♭]?)/.exec(s); return m && [9, 11, 0, 2, 4, 5, 7][m[1].toUpperCase().charCodeAt(0) - 65] + ({ '#': 1, '♯': 1, b: -1, '♭': -1 }[m[2]] || 0); };
+  function parseTextTab(text) {
+    const lines = text.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').replace(/[–—]/g, '-').replace(/[‖┃]/g, '|').split('\n'), staves = [];
+    const word = re => { const m = re.exec(text); return m && m.slice(1).find(Boolean); }, half = /(half|1\/2|semi)[ -]?(step|tone)s? (down|lower|flat)|down (a )?(half|1\/2)|\beb tuning/i.test(text);
+    const capo = Math.min(11, +(word(/capo[^\d\n]{0,14}(\d{1,2})/i) || 0)), tempo = +(word(/(?:tempo|bpm)\s*[:=]?\s*(\d{2,3})\b/i) || word(/\b(\d{2,3})\s*bpm\b/i) || word(/[♩♪qQ]\s*=\s*(\d{2,3})\b/) || 0), bpm = tempo >= 30 && tempo <= 300 ? tempo : 90;
+    const [num, den] = (word(/time(?: signature)?\s*[:=]?\s*(\d{1,2}\/[248])\b/i) || '4/4').split('/').map(Number), beats = num * 4 / den;
+    for (let i = 0; i < lines.length; i++) {
+      const rows = []; let r;
+      while (i < lines.length && (r = tabRow(lines[i]))) { rows.push(r); i++; }
+      while (rows.length > 4 && !rows[0].label && rows[1].label) rows.shift();   // a triplet mark above the staff
+      if (rows.length >= 4 && rows.length <= 8) staves.push({ rows, over: lines[i - rows.length - 1] || '', count: lines[i] || '', next: lines[i + 1] || '' });
+    }
+    const bar = (len, more) => ({ notes: [], len, num, den, sf: 0, endings: null, tempos: [], bpm, ...more });
+    const finish = (bars, info, extra) => {
+      const { measures, raw } = playOut(bars, playOrder(bars)), notes = raw.map(o => withMarks({ pitch: o.pitch, vel: o.vel, t: o.t, end: Math.max(o.t + 0.05, o.end), b: o.b, be: o.be }, o.n)).sort((a, b) => a.t - b.t || a.pitch - b.pitch);
+      cutStrings(notes);
+      const parts = [{ id: '0:0', ch: 0, capo, ...info, notes }]; assignRoles(parts);
+      return { parts, bars: measures.map(m => m.t), measures, tab: true, untimed: !tempo, ...extra };
+    };
+    if (!staves.length) return parseChordSheet(lines, { bar, finish, capo, beats, half });
+    // The instrument most staves are written for.
+    const sizes = {}; for (const s of staves) sizes[s.rows.length] = (sizes[s.rows.length] || 0) + 1;
+    const size = +Object.entries(sizes).sort((a, b) => b[1] - a[1])[0][0], mine = staves.filter(s => s.rows.length === size);
+    const base = { 4: STRINGS, 5: [23, ...STRINGS], 6: GUITAR, 7: [35, ...GUITAR], 8: [30, 35, ...GUITAR] }[size], labels = mine.map(s => s.rows.map(r => letterPitch(r.label)).reverse()).find(l => l.every(p => p !== null));
+    const told = (word(/tuning\s*[:=]?\s*((?:[A-Ga-g][#b♯♭]?[ ,-]?){4,8})/i) || '').match(/[A-Ga-g][#b♯♭]?/g), names = labels || told && told.length === size && told.map(letterPitch);
+    const close = (p, to) => to + ((p - to) % 12 + 18) % 12 - 6;
+    let open = names ? base.map((p, i) => close(names[i], p)) : [...base];
+    if (open.every((p, i) => p === base[i])) { if (half) open = open.map(p => p - 1); if (/\bdrop(ped)?[ -]?d\b/i.test(text) && size !== 5) open[size > 6 ? size - 6 : 0] -= 2; }
+    const tuning = open.map(p => p + capo), rings = /~\s*[-=:|]?\s*let ring/i.test(text), bars = [];
+    // Without counting lines: how far from the bar line the first note usually stands.
+    const firsts = {};
+    const split = s => {
+      const at = new Map(), wide = Math.max(...s.rows.map(r => r.text.length)); for (const r of s.rows) [...r.text].forEach((c, k) => { if (c === '|') at.set(k, (at.get(k) || 0) + 1); });
+      const cols = [...at].filter(([, n]) => n >= size * 0.7).map(([k]) => k).sort((a, b) => a - b), out = [], from = Math.min(...s.rows.map(r => r.from));
+      if (!cols.length || cols[0] > from + 2) cols.unshift(from - 1);
+      if (wide - cols[cols.length - 1] > 4) cols.push(wide);
+      for (let i = 0; i + 1 < cols.length; i++) if (cols[i + 1] - cols[i] > 2 && s.rows.some(r => /-/.test(r.text.slice(cols[i] + 1, cols[i + 1])))) out.push([cols[i] + 1, cols[i + 1]]);
+      return out;
+    };
+    for (const s of mine) for (const [a, z] of s.bars = split(s)) { const f = Math.min(...s.rows.map(r => { const k = r.text.slice(a, z).search(/[\dxX]/); return k < 0 ? 99 : k; })); if (f < 4) firsts[f] = (firsts[f] || 0) + 1; }
+    const pad = +(Object.entries(firsts).sort((a, b) => b[1] - a[1])[0] || [1])[0];
+    for (const s of mine) {
+      // Counting lines: every number is a beat, and what stands between two numbers divides it evenly.
+      const line = [s.count, s.next].find(l => /^[\s|]*1\s*([+&eaAE.]\s*)*2/.test(l) && !/[^\s|\d+&eaAE.]/.test(l)), marks = [], clocks = [];
+      if (line) { for (const m of line.matchAll(/\d+|[+&eaAE.]/g)) { if (m[0] === '1' || !marks.length) marks.push([]); marks[marks.length - 1].push({ col: m.index, n: +m[0] || 0 }); } }
+      if (marks.length === s.bars.length) for (const list of marks) {
+        const nums = list.map((t, k) => t.n ? k : -1).filter(k => k >= 0), spread = nums.length > 1 ? nums[1] - nums[0] : 1;
+        clocks.push({ len: nums.length, unit: 1 / spread, at: list.map((t, k) => { const h = nums.filter(q => q <= k).length - 1, next = nums[h + 1] ?? nums[h] + Math.max(spread, list.length - nums[h]); return { col: t.col, beat: h + (k - nums[h]) / (next - nums[h]) }; }) });
+      }
+      const triplets = [...s.over.matchAll(/\|\s*[-_]*\s*3\s*[-_]*\s*\||[-_]+3[-_]+/g)].map(m => [m.index, m.index + m[0].length - 1]);
+      s.bars.forEach(([a, z], i) => {
+        const c = clocks[i], b = bar(c ? c.len : beats), found = [], width = z - a - pad, cells = width % 4 === 1 && width > 5 ? width - 1 : width;
+        const beatAt = (col, off = 0) => {
+          if (!c) return (col - a - pad) / cells * b.len;
+          const l = c.at, x = col + off; let k = l.findIndex(t => t.col > x); if (k < 0) k = l.length; k = Math.max(1, Math.min(l.length - 1, k));
+          return l[k - 1].beat + (x - l[k - 1].col) / (l[k].col - l[k - 1].col) * (l[k].beat - l[k - 1].beat);
+        };
+        s.rows.forEach((row, r) => {
+          const str = size - 1 - r, t = row.text; let prev = null, was = a;
+          for (let k = a; k < z;) {
+            const m = /^(\d{1,2}|[xX])/.exec(t.slice(k, z)); if (!m) { k++; continue; }
+            const w = m[0].length === 2 && +m[0] > 24 ? m[0][0] : m[0], dead = /x/i.test(w), gap = t.slice(was, k), n = { col: k, str, fret: dead ? prev ? prev.fret : 0 : +w, fx: {} };
+            let j = k + w.length; const after = /^[)>]*((?:[bB]\(?\d{0,2}\)?(?:[rR]\d{0,2})?)?)([~vV]*)(\.?)/.exec(t.slice(j, z));
+            if (dead) n.fx.dead = 1;
+            if (after[1] && !dead) {
+              const q = /b\(?(\d*)\)?(r?)/i.exec(after[1]), up = q[1] ? Math.max(1, Math.min(4, +q[1] - n.fret)) : 2; n.fx.bend = q[2] ? [[0, 0], [0.3, up], [0.55, up], [0.8, 0], [1, 0]] : [[0, 0], [0.35, up], [1, up]];
+            }
+            if (after[2]) { if (rings) n.ring = true; else n.fx.vib = 1.5; }
+            if (after[3]) n.short = true;
+            if (/<$/.test(gap)) n.fx.harm = 1;
+            if (/[tT]$/.test(gap)) n.fx.tap = 1;
+            // What stands between this fret and the one before it on the string.
+            const tie = /^[)>]*([hHpP]|[\/\\sS])-?\(?$/.exec(gap), lead = /[\/\\]\(?$/.exec(gap);
+            if (prev && tie && prev.fret !== n.fret && !dead && !prev.fx.dead) n.via = /[hp]/i.test(tie[1]) ? 'H' : 'S';
+            else { if (lead) n.fx.in = lead[0][0] === '/' ? 1 : -1; const go = prev && /^[)>]*([\/\\])-/.exec(gap); if (go) prev.fx.out = go[1] === '/' ? 1 : -1; }
+            found.push(n); prev = n; k = was = j + after[0].length;
+          }
+          const go = prev && /^[)>]*([\/\\])/.exec(t.slice(was, z)); if (go) prev.fx.out = go[1] === '/' ? 1 : -1;
+        });
+        // Notes in one column sound together. A counting line may be written a column off.
+        const cols = [...new Set(found.map(n => n.col))].sort((x, y) => x - y), unit = c ? c.unit : 0.25, off = c ? [0, 1, -1].map(o => [o, cols.reduce((v, k) => { const q = beatAt(k, o) / unit; return v + Math.abs(q - Math.round(q)); }, Math.abs(o) * 0.1)]).sort((x, y) => x[1] - y[1])[0][0] : 0;
+        const snap = u => cols.map(k => Math.max(0, Math.min(b.len - u, Math.round(beatAt(k, off) / u) * u)));
+        let at = snap(unit); for (let u = unit / 2; u > 0.05 && new Set(at).size < at.length; u /= 2) at = snap(u);
+        for (let k = 1; k < at.length; k++) if (at[k] <= at[k - 1]) at[k] = at[k - 1] + 0.0625;
+        for (const [x, y] of triplets) {                            // three in the time of two
+          const run = cols.map((k, q) => [k, q]).filter(([k]) => k >= x - 1 && k <= y).map(([, q]) => q);
+          if (run.length !== 3) continue;
+          const start = Math.floor(at[run[0]] * 4 + 1e-6) / 4, room = (at[run[2] + 1] ?? b.len) - start, step = (room >= 1 ? 1 : room >= 0.5 ? 0.5 : room) / 3;
+          run.forEach((q, h) => { at[q] = start + h * step; });
+        }
+        const text1 = s.rows.map(r => r.text.slice(a, z)); if (text1.filter(x => /^:|^\*/.test(x)).length > 1) b.start = true; if (text1.filter(x => /[:*]$/.test(x)).length > 1) b.back = 2;
+        found.forEach(n => {
+          const q = cols.indexOf(n.col), t0 = at[q], own = found.filter(o => o.str === n.str && o.col > n.col).map(o => at[cols.indexOf(o.col)]), next = Math.min(b.len, ...(n.ring ? own : at.slice(q + 1))), len = next - t0;
+          b.notes.push({ id: '0:0', staff: '1', drum: false, p: tuning[n.str] + n.fret, at: t0, len: Math.max(0.06, n.short ? len * 0.5 : len), vel: 0.7, str: n.str, fret: n.fret, fx: n.fx, ...(n.via ? { via: n.via } : {}) });
+        });
+        b.notes.sort((x, y) => x.at - y.at || x.p - y.p); bars.push(b); if (!i) s.first = b; s.last = b;
+      });
+      const times = s.rows.map(r => /^\s*\(?\s*(?:x\s*(\d)|(\d)\s*x|(?:play|repeat)\s*(\d)|(?:play|repeat)\s*(twice))/i.exec(r.rest)).find(Boolean), n = times && (times[4] ? 2 : +(times[1] || times[2] || times[3]));
+      if (n > 1 && n < 9 && s.first) { s.first.start = true; s.last.back = n; }
+    }
+    if (!bars.some(b => b.notes.length)) return null;
+    return finish(bars, { name: size < 6 ? 'Bass' : 'Guitar', program: size < 6 ? 33 : 25, tuning });
+  }
+  /* Chord names above lyrics, in bars between | lines, or in [brackets] inside the lyrics. One strum per chord, a bar long unless bars are drawn. */
+  const CHORD = /^([A-G][#b♯♭]?)((?:maj|min|dim|aug|sus|add|m|M|Δ|°|ø|\+|-|#|b|♯|♭|\d|\(|\))*)(?:\/([A-G][#b♯♭]?))?$/;
+  const RARER = [['dim', 'xx1212', 2], ['m7♭5', 'x1212x', 1], ['aug', 'xx1443', 2], ['9', 'x21222', 1]];
+  function chordShape(name, own) {
+    if (own.has(name)) return own.get(name);
+    const m = CHORD.exec(name); if (!m) return null;
+    const root = (letterPitch(m[1]) + 12) % 12, bass = m[3] ? (letterPitch(m[3]) + 12) % 12 : root, q = m[2].replace(/[()]/g, '').replace(/♭/g, 'b').replace(/♯/g, '#');
+    const kind = /^(maj|M|Δ)(7|9|11|13)|^Δ/.test(q) ? 'maj7' : /^(m|min|-)7b5|ø/.test(q) ? 'm7♭5' : /dim|°/.test(q) ? 'dim' : /aug|^\+|#5/.test(q) ? 'aug' : /^(m|min|-)(?!aj)/.test(q) ? /7|9|11/.test(q) ? 'm7' : 'm' : /sus2/.test(q) ? 'sus2' : /sus/.test(q) ? 'sus4' : /add|^2|^69|6\/9/.test(q) ? 'add9' : /^5/.test(q) ? '5' : /^9/.test(q) ? '9' : /^(7|11|13)/.test(q) ? '7' : '';
+    const pick = k => {
+      const odd = RARER.find(r => r[0] === k);
+      if (odd) { const f = [...odd[1]], by = (root - GUITAR[odd[2]] - +f[odd[2]] + 36) % 12; return f.map(c => c === 'x' ? null : +c + by); }
+      let best = null;
+      for (const s of SHAPES) if (s.root === root && s.kind === k) {
+        const low = s.frets.findIndex(f => f !== null), c = s.rare + (s.open ? 0 : 0.15 + s.pos * 0.03) + ((GUITAR[low] + s.frets[low]) % 12 === bass ? 0 : 0.5); if (!best || c < best.c) best = { c, f: s.frets };
+      }
+      return best && best.f;
+    };
+    return pick(kind) || pick(kind[0] === 'm' && kind !== 'maj7' ? 'm' : '');
+  }
+  function parseChordSheet(lines, { bar, finish, capo, beats, half }) {
+    const own = new Map(), bars = [], names = [], skip = /^(\||:|\/|-|%|\.|x\d|\(?x?\d\)?x?|N\.?C\.?|\*)+$/i, clean = w => w.replace(/^[(\[]+(?=[A-G])|[,*)\]]+$/g, m => m.includes(')') ? '' : '');
+    const isChord = w => CHORD.test(w) || CHORD.test(clean(w)), chordOf = w => CHORD.test(w) ? w : clean(w);
+    const add = list => { const l = beats / list.length, b = bar(beats); list.forEach((n, i) => { names.push(n); b.notes.push({ name: n, at: i * l, len: l }); }); bars.push(b); };
+    let rows = 0, count = 0, last = null;
+    for (const raw of lines) {
+      const def = /^\s*([A-G][^\s:=]*)\s*[:=]?\s+\[?([xX\d]{6})\]?\s*$/.exec(raw);
+      if (def && CHORD.test(def[1])) { own.set(def[1], [...def[2]].map(c => /x/i.test(c) ? null : +c)); continue; }
+      const inside = [...raw.matchAll(/\[([^\]\s]+)\]/g)].map(m => m[1]).filter(w => CHORD.test(w));
+      if (inside.length && raw.replace(/\[[^\]]*\]/g, '').trim()) { rows++; for (const w of inside) { add([w]); count++; } continue; }
+      const line = raw.replace(/^\s*\[(?![A-G][^\]a-z]*\])[^\]]*\]/, '').replace(/^\s*(intro|verse|chorus|bridge|outro|solo|refrain|interlude|pre-?chorus|riff|ending)[^:|]*:/i, ''), words = line.replace(/\|/g, ' | ').trim().split(/\s+/).filter(Boolean);
+      const cs = words.filter(isChord); if (!cs.length || words.some(w => !isChord(w) && !skip.test(w))) continue;
+      rows++; count += cs.length;
+      if (words.includes('|')) { for (const cell of line.split('|').map(c => c.trim().split(/\s+/).filter(Boolean))) { const l = cell.filter(isChord).map(chordOf); if (l.length) { add(l); last = l; } else if (cell.length && last && cell.every(w => /^[%\-\/.]+$/.test(w))) add(last); } }
+      else for (const w of cs) add([chordOf(w)]);
+    }
+    if (count < 3 || rows < 2 && count < 4) return null;
+    const tuning = GUITAR.map(p => p + capo - (half ? 1 : 0));
+    for (const b of bars) {
+      const list = b.notes; b.notes = [];
+      for (const c of list) (chordShape(c.name, own) || []).forEach((f, s) => { if (f !== null) b.notes.push({ id: '0:0', staff: '1', drum: false, p: tuning[s] + f, at: c.at, len: c.len, vel: 0.6, str: s, fret: f, fx: { stroke: 'd' }, chord: c }); });
+    }
+    if (!bars.some(b => b.notes.length)) return null;
+    const song = finish(bars, { name: 'Guitar', program: 25, tuning }, { chordsOnly: true }), starts = [...new Set(song.parts[0].notes.map(n => n.t))];
+    const known = names.filter(n => chordShape(n, own));
+    song.named = starts.map((t, i) => ({ name: known[i].replace(/#/g, '♯').replace(/([A-G])b/g, '$1♭'), t, end: starts[i + 1] ?? song.parts[0].notes.at(-1).end, tones: new Set() }));
+    return song;
+  }
   function cutStrings(notes) {
     const last = new Map();
     for (const n of notes) { const o = n.str === undefined ? null : last.get(n.str); if (o && o.end > n.t) { o.end = Math.max(o.t + 0.05, n.t); o.be = Math.max(o.b + 0.02, Math.min(o.be, n.b)); } if (n.str !== undefined) last.set(n.str, n); }
@@ -1757,6 +1918,109 @@ const Core = (() => {
       stop() { const c = cur; cur = null; return c === null ? [] : [['off', c]]; },
     };
   }
+  /* ----- Hearing a real guitar ----- */
+  /* Loudness of every frequency in the latest sound: {m, hz}. */
+  const TURN = new Map();
+  function spectrum(x, rate) {
+    const d = Math.max(1, Math.round(rate / 11025)), n = Math.min(2048, Math.floor(x.length / d)), N = 4096, re = new Float32Array(N), im = new Float32Array(N), from = x.length - n * d;
+    for (let i = 0; i < n; i++) { let v = 0; for (let j = 0; j < d; j++) v += x[from + i * d + j]; re[i] = v / d * (0.5 - 0.5 * Math.cos(2 * Math.PI * (i + 0.5) / n)); }
+    for (let i = 1, j = 0; i < N; i++) { let b = N >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b; if (i < j) { const v = re[i]; re[i] = re[j]; re[j] = v; } }
+    if (!TURN.size) for (let k = 0; k < N / 2; k++) TURN.set(k, [Math.cos(2 * Math.PI * k / N), -Math.sin(2 * Math.PI * k / N)]);
+    for (let len = 2; len <= N; len <<= 1) {
+      const h = len >> 1, by = N / len;
+      for (let k = 0; k < h; k++) {
+        const [c, s] = TURN.get(k * by);
+        for (let i = k; i < N; i += len) { const p = i + h, u = re[p] * c - im[p] * s, v = re[p] * s + im[p] * c; re[p] = re[i] - u; im[p] = im[i] - v; re[i] += u; im[i] += v; }
+      }
+    }
+    const m = new Float32Array(N / 2);
+    for (let i = 0; i < N / 2; i++) m[i] = Math.hypot(re[i], im[i]) * 4 / n;
+    return { m, hz: rate / d / N };
+  }
+  /* Which note became louder since the spectrum `was`? Gives every pitch from 38 to 90 its share of the strongest one. */
+  const OVER = [1, 0.8, 0.6, 0.45, 0.35].map((g, h) => [g, 12 * Math.log2(h + 1)]);
+  function risen(now, was) {
+    const size = (s, n) => { const i = 440 * 2 ** ((n - 69) / 12) / s.hz, b = Math.min(s.m.length - 2, Math.ceil(i * 1.015)); let v = 0; for (let k = Math.max(1, Math.floor(i * 0.985)); k <= b; k++) v = Math.max(v, s.m[k]); return v; };
+    const out = []; let top = 0, best = 0;
+    for (let p = 38; p <= 90; p++) {
+      let v = 0;
+      for (const [g, up] of OVER) if (p + up < 104) v += g * Math.sqrt(Math.max(0, size(now, p + up) - (was ? size(was, p + up) : 0)));
+      out[p] = v; if (v > top) { top = v; best = p; }
+    }
+    return { best, top, share: p => top ? (out[p] || 0) / top : 0 };
+  }
+  /* How well a sound fits a chord: above 0 it does. Counts how much of what is heard belongs to the chord, how clearly each of its
+     note names sounds, and whether a note beside the chord stands out. The weights were fitted to 60 recordings of six guitarists
+     (GuitarSet) and to chords that are easily confused, such as C and Am. */
+  const STEPS = [1, 2, 3, 4, 5, 6, 7, 8].map(h => 12 * Math.log2(h)), near = (a, b) => Math.abs(a - b) < 0.45;
+  function chordFit(s, pitches) {
+    let list = [], top = 0, all = 0, own = 0, extra = 0;
+    for (let i = Math.floor(70 / s.hz); i < Math.min(s.m.length - 2, 2600 / s.hz); i++) if (s.m[i] > s.m[i - 1] && s.m[i] >= s.m[i + 1]) {
+      const [a, b, c] = [s.m[i - 1], s.m[i], s.m[i + 1]];
+      list.push({ n: 69 + 12 * Math.log2((i + (a - c) / (2 * (a - 2 * b + c))) * s.hz / 440), a: b }); top = Math.max(top, b);
+    }
+    list = list.filter(k => k.a > top * 0.02).map(k => ({ n: k.n, w: Math.sqrt(k.a / top) }));
+    const has = new Map(pitches.map(p => [p % 12, 0]));
+    for (const k of list) {
+      all += k.w;
+      if (pitches.some(p => STEPS.some(h => near(k.n, p + h)))) own += k.w;
+      else if (k.n < 76 && !list.some(q => q.n < k.n - 5 && q.w > k.w * 0.7 && STEPS.some((h, i) => i && i < 6 && near(k.n, q.n + h)))) extra = Math.max(extra, k.w);
+      let v = k.w;                                                  // less, if it may be just the overtone of another note
+      for (const q of list) for (const i of [2, 4, 5, 6]) if (near(k.n, q.n + STEPS[i]) && q.w > v * 0.6) v *= 0.6;
+      for (const p of pitches) if (near(k.n, p) || near(k.n, p + 12)) has.set(p % 12, Math.max(has.get(p % 12), v));
+    }
+    // The note a fret beside sounds instead: major for minor, for example.
+    const at = p => list.reduce((v, k) => near(k.n, p) ? Math.max(v, k.w) : v, 0), swap = pitches.some(p => [p - 1, p + 1].some(q => !has.has(q % 12) && at(q) > 1.4 * at(p) && at(q) > 0.25));
+    const h = [...has.values()];
+    return { has, score: all && !swap ? 6 * own / all + 7.8 * Math.min(...h) + 3.2 * h.reduce((a, b) => a + b, 0) / h.length - 1.3 * extra - 6.5 : -9 };
+  }
+  /* Follows a guitar. Strings ring into each other, so it does not guess blindly: want(age) names the pitches the song
+     asks for at a pluck `age` seconds ago, and the sound is checked for those. Returns [['on', pitch, loudness, age], ['off', pitch],
+     ['miss', note names not heard]]. x should hold about 180 ms. */
+  function guitarListener(gate = 0.004) {
+    let past = [], struck = -9, armed = false, was = null, down = [], told = false, last = -9, sure = 0, quiet = true;
+    const off = out => { for (const p of down) out.push(['off', p]); down = []; };
+    return {
+      feed(x, rate, t, want) {
+        const out = [], tail = x.subarray(x.length - Math.round(rate * 0.043));
+        let e = 0; for (const v of tail) e += v * v;
+        const level = Math.sqrt(e / tail.length), bite = snap(x, rate);
+        if (level < gate) { if (level < gate * 0.6) { off(out); armed = false; was = null; quiet = true; } past = [[t, level, bite]]; if (!armed) return out; }
+        past = past.filter(p => p[0] > t - 0.12).concat([[t, level, bite]]);
+        const jump = i => Math.min(...past.map(p => p[i]));
+        if (t - struck > 0.1 && level >= gate && (level > 1.25 * jump(1) || bite > 1.7 * jump(2) && bite > gate * 0.1)) {
+          struck = t; armed = true; told = false; sure = 0; past = [[t, level, bite]];
+          was = quiet ? null : spectrum(x.subarray(0, x.length - Math.round(rate * 0.02)), rate); quiet = false;
+          return out;
+        }
+        const age = t - struck, w = want && want(age), pitches = w ? [...new Set(w.pitches)] : [], glide = !armed && w && w.via && pitches.length === 1 && was;
+        if (!armed && !glide || age < 0.06 || t - last < 0.018) return out;
+        last = t;
+        const s = spectrum(x.subarray(Math.max(0, x.length - Math.round(rate * Math.max(0.09, age + 0.03)))), rate), on = (list, a) => {
+          off(out); for (const p of list) out.push(['on', p, Math.min(1, 0.35 + level * 3), a]);
+          down = list; armed = false; was = s; sure = 0;
+        };
+        const r = risen(s, was);
+        if (!glide && r.top < 0.25 * Math.sqrt(s.m.reduce((a, b) => Math.max(a, b), 0))) return out;   // a knock, or strings that only ring on
+        if (pitches.length > 1) {
+          const c = chordFit(s, pitches);
+          let ok = c.score > 0;
+          if (!ok && pitches.length === 2) { ok = pitches.every(p => r.share(p) > 0.5 && r.share(p) > Math.max(r.share(p - 1), r.share(p + 1))); }
+          if (age > 0.07 && ok) { sure += c.score > 1 ? 2 : 1; if (sure > 1) on(pitches, age); } else sure = 0;
+          if (armed && age > 0.4 && !told) { told = true; out.push(['miss', [...c.has].filter(h => h[1] < 0.2).map(h => h[0])]); }
+          return out;
+        }
+        if (glide) { sure = r.share(pitches[0]) > 0.85 && r.share(pitches[0]) > Math.max(r.share(pitches[0] - 1), r.share(pitches[0] + 1)) && r.top > 0.5 * Math.sqrt(Math.max(...s.m)) ? sure + 1 : 0; if (sure > 2) on(pitches, 0); return out; }
+        if (pitches.length) {
+          if (r.share(pitches[0]) > (age < 0.12 ? 0.88 : 0.7) && r.share(pitches[0]) > Math.max(r.share(pitches[0] - 1), r.share(pitches[0] + 1), r.share(pitches[0] - 12) * 0.95)) { if (++sure > 1) on(pitches, age); return out; }
+          sure = 0;
+          if (age > 0.3 && !told && level > gate) { told = true; if (r.share(pitches[0]) < 0.5) { on([r.best], age); } }
+        } else if (age > 0.13) on([r.best], age);
+        return out;
+      },
+      stop() { const out = []; off(out); return out; },
+    };
+  }
   /* The part a bass player would take. */
   function bassPart(parts) {
     const pitched = parts.filter(p => p.ch !== 9), most = ps => ps.reduce((a, p) => !a || p.notes.length > a.notes.length ? p : a, null);
@@ -1765,7 +2029,7 @@ const Core = (() => {
       || most(pitched.filter(p => p.role === 'L')) || most(pitched.filter(p => p.role === 'auto')) || pitched.reduce((a, p) => !a || mean(p) < mean(a) ? p : a, null);
   }
 
-  return { STRINGS, GUITAR, SHAPES, sway, grips, neckPlan, linkStrings, fitNeck, tuningOf, guitarPart, parseTab, detectPitch, listener, bassLine, fretting, bassPart, isBlack, noteName, parseMidi, parseMusicXml, splitHands, shareHands, untangle, notate, spell, chordName, findChords, fingering, makeSteps, bestOctave };
+  return { STRINGS, GUITAR, SHAPES, sway, grips, neckPlan, linkStrings, fitNeck, tuningOf, guitarPart, parseTab, parseTextTab, detectPitch, listener, guitarListener, bassLine, fretting, bassPart, isBlack, noteName, parseMidi, parseMusicXml, splitHands, shareHands, untangle, notate, spell, chordName, findChords, fingering, makeSteps, bestOctave };
 })();
 </script>
 
@@ -1987,6 +2251,7 @@ function rebuildNeck(keepTime) {
     Core.linkStrings(line); lanes(line);
     if (!song.named) {                                             // the shapes under the fingers are the best chord names
       const runs = handEvents.L.runs;
+      if (bass() && song.parts.length === 1) chords = chords.filter(c => !c.broken);   // a bass line alone does not tell the chord
       chords = chords.filter(c => !runs.some(r => c.t > r.t - 0.1 && c.t < r.end - 0.1)).concat(runs).sort((a, b) => a.t - b.t);
     } else if (tab && !song.named.length && !song.scale) chords = handEvents.L.runs;       // an exercise that names no chords itself
   }
@@ -2026,12 +2291,23 @@ function loadSong(s, name) {
   $('partsBar').hidden = song.parts.filter(p => p.ch !== 9).length < (fretted() ? 2 : 3) || song.parts.length === 2 && song.parts[0].id === 'R';
   sayTuning();
 }
+/* Tabs on web pages are plain text: copy one there and paste it anywhere on this page. */
+document.addEventListener('paste', e => {
+  if (e.target.closest && e.target.closest('input, textarea') || !e.clipboardData) return;
+  const files = [...e.clipboardData.files], text = e.clipboardData.getData('text/plain');
+  if (files.length) { e.preventDefault(); openFiles(files); return; }
+  if (text.trim().length < 12) return;
+  e.preventDefault();
+  const first = text.split(/\r?\n/).map(l => l.trim()).find(l => l && !/[|\[\]:]|-{3}/.test(l) && l.length < 60 && /[a-z]{3}/i.test(l));
+  openFiles([new File([text], (first || 'Pasted tab') + '.txt', { type: 'text/plain' })]);
+});
 /* A tab can ask for another tuning or a capo. */
 function sayTuning() {
   const p = fretted() && song.parts.find(p => p.id === myPart());
-  if (!p || strings === standard()) return;
+  if (!p || strings === standard() && !song.untimed) return;
   const open = strings.map(v => v - (p.capo || 0)), usual = standard(), same = open.length === usual.length && open.every((v, i) => v === usual[i]);
   const say = [!same && `is tuned ${open.map(letter).join(' ')}, low to high`, p.capo && `needs a capo on fret ${p.capo}`].filter(Boolean);
+  if (!say.length && song.untimed) notice(song.chordsOnly ? 'Chord sheets have no rhythm, so every chord gets one bar at 90 beats a minute. Change it with Speed.' : 'This tab names no tempo, so it plays at 90 beats a minute. Change it with Speed.', null, 'tuning');
   if (say.length) notice(`This tab ${say.join(' and ')}.${p.capo ? ' Frets are counted from the capo.' : ''}`, null, 'tuning');
 }
 function checkRange() {
@@ -2094,7 +2370,12 @@ async function readScore(data) {
   if (!kind) kind = (/^[^>]*encoding\s*=\s*["']([\w-]+)/.exec(new TextDecoder().decode(d.subarray(0, 200))) || [])[1] || 'utf-8';
   let text; try { text = new TextDecoder(kind).decode(d); } catch { text = new TextDecoder().decode(d); }
   text = text.trimStart();
-  if (text[0] !== '<') throw new Error('This is not a MIDI, MusicXML or Guitar Pro file.');
+  if (text[0] !== '<') {
+    if (text.includes('\ufffd')) text = new TextDecoder('windows-1252').decode(d);
+    const tab = !/[\0-\x08]/.test(text.slice(0, 4000)) && Core.parseTextTab(text);
+    if (!tab) throw new Error('It is not a MIDI, MusicXML or Guitar Pro file, and no text tab or chords were found in it.');
+    return tab;
+  }
   const doc = new DOMParser().parseFromString(text, 'application/xml');
   if (doc.getElementsByTagName('parsererror').length) throw new Error('The MusicXML in this file is damaged.');
   if (doc.documentElement.localName === 'museScore') throw new Error('This is a MuseScore project. In MuseScore, export it as MusicXML or MIDI.');
@@ -2152,7 +2433,7 @@ async function openFiles(files) {
     if (show) loadSong(parsed, file.name.replace(/\.[^.]+$/, ''));  // at once; saving may take a moment
     try { const kept = await keepSong(file, data, show); if (show && song === parsed) { songId = kept.id; showName(kept.name); } } catch { unsaved = true; }
   }
-  if (bad.length) notice(bad.length === 1 ? `Couldn't open ${bad[0][0]}. ${bad[0][1]} Try another MIDI, MusicXML or Guitar Pro file.` : `Couldn't open ${bad.length} files: ${bad.map(b => b[0]).join(', ')}.`);
+  if (bad.length) notice(bad.length === 1 ? `Couldn't open ${bad[0][0]}. ${bad[0][1]} Try another file.` : `Couldn't open ${bad.length} files: ${bad.map(b => b[0]).join(', ')}.`);
   else if (unsaved && $('notice').hidden) notice("This browser didn't let the page save the song, so it won't be in My songs next time.");
   await readSongs();
   if (!$('library').hidden) listSongs();
@@ -2616,7 +2897,7 @@ function update(dt) {
   if (time >= duration && !waiting) { time = duration; playing = false; $('play').textContent = 'Play again'; }
 }
 const heldByPiano = new Set();
-function noteOn(pitch, vel, fromMidi, quiet = false) {           // quiet: the player's own instrument is already sounding
+function noteOn(pitch, vel, fromMidi, quiet = false, late = 0) {           // quiet: the player's own instrument is already sounding
   if (detecting && fromMidi) { detectKey(pitch); return; }
   let result = 'plain', written = null;                              // written: the note of the song this plays
   if (fromMidi) heldByPiano.add(pitch); else heldByPiano.delete(pitch);
@@ -2635,11 +2916,11 @@ function noteOn(pitch, vel, fromMidi, quiet = false) {           // quiet: the p
       } else { result = 'bad'; wrong++; }
     }
   } else if (playing) {
-    let best = null;
+    let best = null; const now = time - late;                       // hearing a sound takes a moment
     for (const s of steps) {
-      if (s.t < time - 0.3) continue;
-      if (s.t > time + 0.3) break;
-      for (const n of s.notes) if (n.pitch === pitch && !n.played && (!best || Math.abs(n.t - time) < Math.abs(best.t - time))) best = n;
+      if (s.t < now - 0.3) continue;
+      if (s.t > now + 0.3) break;
+      for (const n of s.notes) if (n.pitch === pitch && !n.played && (!best || Math.abs(n.t - now) < Math.abs(best.t - now))) best = n;
     }
     if (best) { best.played = true; result = 'good'; good++; } else { result = 'bad'; wrong++; }
   }
@@ -2754,11 +3035,11 @@ async function listen() {
     const raw = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
     const open = id => navigator.mediaDevices.getUserMedia({ audio: id ? { ...raw, deviceId: { exact: id } } : raw });
     const stream = await open(cfg.mic).catch(e => { if (!cfg.mic || e.name === 'NotAllowedError') throw e; return open(''); });
-    if (!bass() || ear || !audio()) { stream.getTracks().forEach(t => t.stop()); return; }
+    if (!fretted() || ear || !audio()) { stream.getTracks().forEach(t => t.stop()); return; }
     const source = ac.createMediaStreamSource(stream), node = ac.createAnalyser();
-    node.fftSize = ac.sampleRate > 60000 ? 8192 : 4096;
+    node.fftSize = (ac.sampleRate > 60000 ? 8192 : 4096) * (guitar() ? 2 : 1);
     source.connect(node);                                          // not to the speakers
-    ear = { stream, source, node, buf: new Float32Array(node.fftSize), hear: Core.listener(), last: '' };
+    ear = { stream, source, node, buf: new Float32Array(node.fftSize), hear: guitar() ? Core.guitarListener() : Core.listener(), last: '' };
     stream.getAudioTracks()[0].onended = stopListening;
     cfg.listen = true; save();                                     // stays on after a refresh, until it is switched off
     const inputs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audioinput' && d.deviceId && d.deviceId !== 'default');
@@ -2771,8 +3052,32 @@ async function listen() {
   }
   listenText();
 }
+/* What the song asks for at a pluck `age` seconds ago: the notes not played yet of the step it waits for, or of the nearest one. */
+function wanted(age) {
+  if (!playing || song.jam) return null;
+  let step = null;
+  if (cfg.wait) { step = steps[stepIdx]; if (step && step.t - Math.max(time, catchUp) >= 0.6) step = null; }
+  else { const at = time - age * speed; for (const s of steps) { if (s.t > at + 0.3) break; if (s.t > at - 0.3 && s.notes.some(n => !n.played) && (!step || Math.abs(s.t - at) < Math.abs(step.t - at))) step = s; } }
+  const list = step ? step.notes.filter(n => !(cfg.wait ? n.hit : n.played)) : [];
+  return list.length ? { pitches: list.map(n => n.pitch + overtone(n)), via: list.length === 1 && list[0].via, notes: list } : null;
+}
+/* A natural harmonic sounds higher than its fret. */
+const overtone = n => n.fx && n.fx.harm && { 5: 19, 7: 12, 19: 0, 24: 0 }[n.fret] || 0;
 function heard(events) {
-  for (const [kind, pitch, vel] of events) if (kind === 'on') { noteOn(pitch, vel, false, true); ear.last = noteName(pitch); } else noteOff(pitch);
+  const w = events.length && guitar() ? wanted((events.find(e => e[0] === 'on') || [])[3] || 0) : null, on = [];
+  for (const [kind, pitch, vel, age = 0] of events) {
+    if (kind === 'miss') ear.miss = { step: stepIdx, names: pitch.map(p => letter(p)) };
+    else if (kind === 'off') { noteOff(pitch); if (ear.moved) noteOff(ear.moved); ear.moved = 0; }
+    else {
+      const own = w && w.notes.find(n => n.pitch + overtone(n) === pitch), p = own ? own.pitch : pitch;
+      if (p !== pitch) ear.moved = p;
+      noteOn(p, vel, false, true, age * speed); on.push(p);
+    }
+  }
+  if (!on.length) return;
+  ear.miss = null;
+  const c = on.length > 2 && w && chords.find(c => w.notes[0].t > c.t - 0.05 && w.notes[0].t < c.end - 0.05);
+  ear.last = c ? c.name : on.slice(0, 3).map(noteName).join(' ');
 }
 function stopListening() {
   if (!ear) return;
@@ -2781,14 +3086,14 @@ function stopListening() {
   listenText();
 }
 function listenText() {
-  setText($('listen'), ear && ac.state !== 'running' ? 'Click the page to listen' : ear ? 'Listening' + (ear.last ? ': ' + ear.last : '') : 'Listen to my bass');
+  setText($('listen'), ear && ac.state !== 'running' ? 'Click the page to listen' : ear ? 'Listening' + (ear.last ? ': ' + ear.last : '') : 'Listen to my ' + (guitar() ? 'guitar' : 'bass'));
   $('listen').setAttribute('aria-pressed', !!ear);
 }
 function hearNow() {
   if (!ear) return;
   if (ac.state !== 'running') { listenText(); return; }
   ear.node.getFloatTimeDomainData(ear.buf);
-  heard(ear.hear.feed(ear.buf, ac.sampleRate, ac.currentTime));
+  heard(ear.hear.feed(ear.buf, ac.sampleRate, ac.currentTime, wanted));
   listenText();
 }
 /* After a refresh some browsers keep sound off until the first click or key press. */
@@ -2910,8 +3215,9 @@ $('connect').onclick = connect;
 $('play').onclick = () => playing ? pause() : play();
 $('restart').onclick = () => { seek(startTime()); resetScore(); };
 $('seek').oninput = e => { const a = startTime(); seek(a + e.target.value / 1000 * (duration - a)); };
-function setInstrument(v) { if (v !== 'bass') stopListening(); tuning = null; for (const p of [...held.keys()]) noteOff(p); clicked.clear(); cfg.instrument = v; save(); pause(); hideNotice(); syncInstrument(); rebuild(); renderParts(); resetScore(); refreshInputs(); sayTuning(); if (cfg.listen && bass()) listen(); }
+function setInstrument(v) { if (v !== cfg.instrument) stopListening(); tuning = null; for (const p of [...held.keys()]) noteOff(p); clicked.clear(); cfg.instrument = v; save(); pause(); hideNotice(); syncInstrument(); rebuild(); renderParts(); resetScore(); refreshInputs(); sayTuning(); if (cfg.listen && fretted()) listen(); }
 function syncInstrument() {
+  listenText();
   tuneText();
   $('instrument').value = cfg.instrument; $('frets').value = guitar() ? cfg.guitarFrets : cfg.frets;
   for (const el of document.querySelectorAll('.neckName')) el.textContent = cfg.instrument;
@@ -3835,24 +4141,28 @@ function spotAt(n) {
   return { x, y: y + (m.push && n.fret ? side * (stringY(1) - stringY(0)) * Math.min(1.7, m.push * 0.5) : 0) };
 }
 const setText = (el, s) => { if (el.textContent !== s) el.textContent = s; };
+function describeStep(step) {
+  const todo = [...new Map(step.notes.filter(n => !n.hit).map(n => [n.pitch, n])).values()].sort((a, b) => a.pitch - b.pitch);
+  if (fretted() && step.notes.length > 1) {
+    const c = chords.find(c => step.t > c.t - 0.05 && step.t < c.end - 0.05), at = strings.map((_, s) => { const n = step.notes.find(n => n.string === s); return n ? n.fret : 'x'; });
+    return `Play ${step.notes.length > 2 && c ? c.name + ': ' : ''}${at.join(' ')} (low to high${at.includes('x') && step.notes.length > 2 ? ', x = leave out' : ''})`;
+  }
+  if (fretted() && todo.length === 1 && (todo[0].via || bendTop(todo[0]))) {
+    const n = todo[0], b = bendTop(n);
+    return `${b ? 'Bend' : { H: 'Hammer on', P: 'Pull off to', S: 'Slide to' }[n.via]} ${noteName(n.pitch)}${b ? ` up ${steps12(b) === 'full' ? 'a full step' : steps12(b) + ' step'}` : ''} (${strTitle(n.string)} string, ${n.fret ? 'fret ' + n.fret + (cfg.hands && n.finger ? ', finger ' + n.finger : '') : 'open'})`;
+  }
+  const held1 = fretted() && step.notes.length === 1 && cfg.hands && eventAt('L');
+  if (held1 && held1.shape && Math.abs(held1.t - step.t) < 0.05) return `Hold ${held1.shape.name}: ${held1.shape.frets.map(f => f ?? 'x').join(' ')}. Play ${noteName(todo[0].pitch)} (${strTitle(todo[0].string)} string, ${todo[0].fret ? 'fret ' + todo[0].fret : 'open'})`;
+  return 'Play ' + todo.map(n => noteName(n.pitch) + (held.has(n.pitch) ? ' again' : '') + (fretted() ? ` (${strTitle(n.string)} string, ${n.fret ? 'fret ' + n.fret + (cfg.hands ? ', finger ' + n.finger : '') : 'open'})` : cfg.hands && n.finger ? ` (${n.hand === 'R' ? 'right' : 'left'} ${n.finger})` : '')).join(' + ');
+}
 function describe() {
   if (detecting) return $('detectHint').textContent;
   const step = steps[stepIdx];
   const gone = playing ? lost() : [];
   if (gone.length) return 'Keep holding ' + [...new Set(gone.map(n => noteName(n.pitch)))].join(' + ');
   if (waiting && step) {
-    const todo = [...new Map(step.notes.filter(n => !n.hit).map(n => [n.pitch, n])).values()].sort((a, b) => a.pitch - b.pitch);
-    if (fretted() && step.notes.length > 1) {
-      const c = chords.find(c => step.t > c.t - 0.05 && step.t < c.end - 0.05), at = strings.map((_, s) => { const n = step.notes.find(n => n.string === s); return n ? n.fret : 'x'; });
-      return `Play ${step.notes.length > 2 && c ? c.name + ': ' : ''}${at.join(' ')} (low to high${at.includes('x') && step.notes.length > 2 ? ', x = leave out' : ''})`;
-    }
-    if (fretted() && todo.length === 1 && (todo[0].via || bendTop(todo[0]))) {
-      const n = todo[0], b = bendTop(n);
-      return `${b ? 'Bend' : { H: 'Hammer on', P: 'Pull off to', S: 'Slide to' }[n.via]} ${noteName(n.pitch)}${b ? ` up ${steps12(b) === 'full' ? 'a full step' : steps12(b) + ' step'}` : ''} (${strTitle(n.string)} string, ${n.fret ? 'fret ' + n.fret + (cfg.hands && n.finger ? ', finger ' + n.finger : '') : 'open'})`;
-    }
-    const held1 = fretted() && step.notes.length === 1 && cfg.hands && eventAt('L');
-    if (held1 && held1.shape && Math.abs(held1.t - step.t) < 0.05) return `Hold ${held1.shape.name}: ${held1.shape.frets.map(f => f ?? 'x').join(' ')}. Play ${noteName(todo[0].pitch)} (${strTitle(todo[0].string)} string, ${todo[0].fret ? 'fret ' + todo[0].fret : 'open'})`;
-    return 'Play ' + todo.map(n => noteName(n.pitch) + (held.has(n.pitch) ? ' again' : '') + (fretted() ? ` (${strTitle(n.string)} string, ${n.fret ? 'fret ' + n.fret + (cfg.hands ? ', finger ' + n.finger : '') : 'open'})` : cfg.hands && n.finger ? ` (${n.hand === 'R' ? 'right' : 'left'} ${n.finger})` : '')).join(' + ');
+    if (ear && ear.miss && ear.miss.step === stepIdx) { const m = ear.miss.names; return describeStep(step) + (m.length ? `. Not heard: ${m.join(', ')}` : '. Another note sounds too'); }
+    return describeStep(step);
   }
   if (song.jam) {
     const c = chordNow(), i = song.named.indexOf(c), next = song.named.slice(i + 1).concat(song.named).find(x => x.name !== (c && c.name));
@@ -4129,7 +4439,7 @@ $('handSize').value = String(cfg.handSize); $('skin').value = cfg.skin; $('handS
 $('names').checked = cfg.names; $('holdRepeats').checked = cfg.holdRepeats; $('holdLong').checked = cfg.holdLong; $('chords').checked = cfg.chords; $('practice').value = cfg.practice;
 syncKeys(); syncToggles(); syncInstrument(); refreshInputs();
 readSongs();
-if (cfg.listen && bass()) listen();
+if (cfg.listen && fretted()) listen();
 const siteTitle = document.title;
 demo('ode');
 document.title = siteTitle;                    // until the visitor picks a song, say what the page is

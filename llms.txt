@@ -21,7 +21,8 @@
 - Jam along with a backing band
 - Guitar and bass fretboard with chords, slides, hammer-ons, pull-offs and bends
 - Recognises common guitar chord shapes from single picked notes
-- Listens to a real bass through the microphone
+- Listens to a real guitar (single notes and chords) or bass through the microphone
+- Reads plain text tabs and chord sheets, opened or pasted
 
 ## Questions
 
@@ -35,7 +36,7 @@ Connect a digital piano or MIDI keyboard by USB or Bluetooth, open the page in C
 
 ### Can I learn my own songs?
 
-Yes. Open any MIDI (.mid), MusicXML (.musicxml, .xml, .mxl) or Guitar Pro (.gp, .gpx, .gp5, .gp4, .gp3) file or drop it on the page. It picks the parts for your hands, suggests fingering and can show the sheet music.
+Yes. Open any MIDI (.mid), MusicXML (.musicxml, .xml, .mxl) or Guitar Pro (.gp, .gpx, .gp5, .gp4, .gp3) file or drop it on the page. Text tabs and chord sheets work too: open the file, or copy the text and paste it on the page. It picks the parts for your hands, suggests fingering and can show the sheet music.
 
 ### What does Wait for me do?
 
@@ -43,7 +44,7 @@ The song stops at each note until you play the right one, so you can learn at yo
 
 ### Does it work for guitar?
 
-Yes. Choose Guitar to get a six-string fretboard with chords and the finger for every note. Tabs from Guitar Pro or MusicXML keep their strings and frets, and slides, hammer-ons, pull-offs, bends and vibrato are shown on the falling notes and by the moving fingers. Play along with a MIDI guitar or click the frets.
+Yes. Choose Guitar to get a six-string fretboard with chords and the finger for every note. Tabs from Guitar Pro or MusicXML keep their strings and frets, and slides, hammer-ons, pull-offs, bends and vibrato are shown on the falling notes and by the moving fingers. It can listen to a real guitar through the microphone, follow a MIDI guitar, or you can click the frets.
 
 ### Does it work for bass guitar?
 
