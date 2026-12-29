@@ -1,9 +1,9 @@
-# Piano Practice
+# RiffHands
 
 > Free online piano and bass guitar trainer. Open any MIDI file, connect a MIDI keyboard and learn with falling notes, finger numbers, sheet music, tab and a song that waits for you. No sign-up.
 
-- App: https://open-hobby.github.io/piano-practice/
-- Source code: https://github.com/open-hobby/piano-practice
+- App: https://open-hobby.github.io/riffhands/
+- Source code: https://github.com/open-hobby/riffhands
 - One HTML page that runs in the browser, also offline. Nothing is uploaded.
 
 ## What it does
@@ -22,7 +22,7 @@
 
 ## Questions
 
-### Is Piano Practice free?
+### Is RiffHands free?
 
 Yes. It is free, has no ads and needs no account or installation. It runs in the browser and the source is on GitHub.
 

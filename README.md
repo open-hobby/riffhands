@@ -1,8 +1,8 @@
-# Piano practice
+# RiffHands
 
-A MIDI piano trainer in one web page. Open a MIDI file, connect a MIDI keyboard, and play.
+A piano and bass guitar trainer in one web page. Open a MIDI file, connect your instrument, and play.
 
-**Use it: <https://open-hobby.github.io/piano-practice/>** Click **Connect piano** and allow MIDI access. Works in Chrome, Edge and Firefox-based browsers. Your MIDI files stay in your browser.
+**Use it: <https://open-hobby.github.io/riffhands/>** Click **Connect piano** and allow MIDI access. Works in Chrome, Edge and Firefox-based browsers. Your MIDI files stay in your browser.
 
 - Falling notes above a keyboard set to the size of your own (25 to 88 keys, or any custom range)
 - **Wait for me** stops the song until you play the right notes
