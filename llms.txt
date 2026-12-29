@@ -1,6 +1,6 @@
 # RiffHands
 
-> Free online piano and bass guitar trainer. Open any MIDI or MusicXML file, connect a MIDI keyboard and learn with falling notes, finger numbers, sheet music, tab and a song that waits for you. No sign-up.
+> Free online piano, guitar and bass trainer. Open any MIDI, MusicXML or Guitar Pro file and learn with falling notes, finger numbers, chords, sheet music, tab and a song that waits for you. No sign-up.
 
 - App: https://open-hobby.github.io/riffhands/
 - Source code: https://github.com/open-hobby/riffhands
@@ -8,17 +8,18 @@
 
 ## What it does
 
-- Falling notes for any MIDI or MusicXML file
+- Falling notes for any MIDI, MusicXML or Guitar Pro file
 - Keeps your songs in the browser, with search, names and stars
 - Waits until you play the right note
 - MIDI keyboard input
 - Suggested fingering with virtual hands
-- Sheet music and bass tab
+- Sheet music, guitar and bass tab
 - Chord names
 - Hanon exercises 1 to 20 with fingering
 - Two-hand coordination, 12-bar blues and jazz exercises
 - Jam along with a backing band
-- Bass guitar fretboard
+- Guitar and bass fretboard with chords, slides, hammer-ons, pull-offs and bends
+- Recognises common guitar chord shapes from single picked notes
 - Listens to a real bass through the microphone
 
 ## Questions
@@ -33,11 +34,15 @@ Connect a digital piano or MIDI keyboard by USB or Bluetooth, open the page in C
 
 ### Can I learn my own songs?
 
-Yes. Open any MIDI (.mid) or MusicXML (.musicxml, .xml, .mxl) file or drop it on the page. It picks the parts for your hands, suggests fingering and can show the sheet music.
+Yes. Open any MIDI (.mid), MusicXML (.musicxml, .xml, .mxl) or Guitar Pro (.gp, .gpx, .gp5, .gp4, .gp3) file or drop it on the page. It picks the parts for your hands, suggests fingering and can show the sheet music.
 
 ### What does Wait for me do?
 
 The song stops at each note until you play the right one, so you can learn at your own speed.
+
+### Does it work for guitar?
+
+Yes. Choose Guitar to get a six-string fretboard with chords and the finger for every note. Tabs from Guitar Pro or MusicXML keep their strings and frets, and slides, hammer-ons, pull-offs, bends and vibrato are shown on the falling notes and by the moving fingers. Play along with a MIDI guitar or click the frets.
 
 ### Does it work for bass guitar?
 
