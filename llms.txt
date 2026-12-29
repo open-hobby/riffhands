@@ -1,6 +1,6 @@
 # RiffHands
 
-> Free online piano and bass guitar trainer. Open any MIDI file, connect a MIDI keyboard and learn with falling notes, finger numbers, sheet music, tab and a song that waits for you. No sign-up.
+> Free online piano and bass guitar trainer. Open any MIDI or MusicXML file, connect a MIDI keyboard and learn with falling notes, finger numbers, sheet music, tab and a song that waits for you. No sign-up.
 
 - App: https://open-hobby.github.io/riffhands/
 - Source code: https://github.com/open-hobby/riffhands
@@ -8,7 +8,7 @@
 
 ## What it does
 
-- Falling notes for any MIDI file
+- Falling notes for any MIDI or MusicXML file
 - Keeps your songs in the browser, with search, names and stars
 - Waits until you play the right note
 - MIDI keyboard input
@@ -33,7 +33,7 @@ Connect a digital piano or MIDI keyboard by USB or Bluetooth, open the page in C
 
 ### Can I learn my own songs?
 
-Yes. Open any .mid file or drop it on the page. It picks the parts for your hands, suggests fingering and can show the sheet music.
+Yes. Open any MIDI (.mid) or MusicXML (.musicxml, .xml, .mxl) file or drop it on the page. It picks the parts for your hands, suggests fingering and can show the sheet music.
 
 ### What does Wait for me do?
 
@@ -49,4 +49,4 @@ Yes. Click the keys or frets on the screen, or just watch and listen. It also wo
 
 ### Are my files uploaded?
 
-No. MIDI files and sound from your microphone stay in your browser. Songs you open are kept there under My songs, with the names and stars you give them.
+No. Your files and sound from your microphone stay in your browser. Songs you open are kept there under My songs, with the names and stars you give them.
