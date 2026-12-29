@@ -13,6 +13,7 @@ A piano, guitar and bass trainer in one web page. Open a MIDI, MusicXML or Guita
 - Virtual hands with suggested fingering, on by default (**Show hands**, also in Settings), in full colour or as an outline
 - **Show sheet** shows the written music above the falling notes
 - **Exercises** opens a searchable list. Type any words, such as `pentatonic`, `left hand` or `bass slides`; the exercises for your instrument come first
+- **Progress**: after each run you see accuracy, wrong and missed notes, timing, your last 20 tries and the bar to practise. A note within 0.1 s of the beat is on time. With *Wait for me* on, timing is measured from one note to the next. Results of complete runs are kept in your browser
 - Eleven short two-hand coordination exercises for beginners, easiest first
 - **Hanon**: the first 20 exercises of *The Virtuoso Pianist*, with the original fingering
 - **Blues and jazz**: 12-bar blues, shuffle, walking bass, licks, 2-5-1 and jazz blues, plus two **jams** where the computer plays the band and the keys that fit are marked
