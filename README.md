@@ -9,6 +9,7 @@ A piano, guitar and bass trainer in one web page. Open a MIDI, MusicXML or Guita
 - Opens Guitar Pro tabs (`.gp`, `.gpx`, `.gp5`, `.gp4`, `.gp3`), with their playing marks
 - Reads tabs and chord sheets written as plain text. Open the file, or copy the tab from a web page and paste it anywhere on this page
 - **My songs** keeps every file you open in your browser, with search, your own names and one to five stars
+- After a refresh, the song or exercise you had open is opened again
 - **Wait for me** stops the song until you play the right notes
 - Virtual hands with suggested fingering, on by default (**Show hands**, also in Settings), in full colour or as an outline
 - **Show sheet** shows the written music above the falling notes

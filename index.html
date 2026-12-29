@@ -2063,7 +2063,7 @@ const COLOR = { R: '#f2b13c', L: '#57c3d8', good: '#6fd08c', bad: '#ff6b5e' };
 const PRESETS = { 25: 48, 32: 41, 37: 48, 49: 36, 54: 36, 61: 36, 73: 28, 76: 28, 88: 21 };
 const { isBlack, noteName } = Core;
 
-const cfg = Object.assign({ count: 88, low: 21, handSize: 1, skin: 'medium', handStyle: 'full', volume: 0.7, mySound: true, names: false, speed: 1, wait: true, hands: true, sheet: false, holdRepeats: true, holdLong: true, chords: true, v: 2, instrument: 'piano', frets: 20, guitarFrets: 22, guitarShift: 0, lowString: 'bottom', mic: '', listen: false, midiShift: 0, midiStrings: null, practice: 'both', input: 'all' }, (() => {
+const cfg = Object.assign({ count: 88, low: 21, handSize: 1, skin: 'medium', handStyle: 'full', volume: 0.7, mySound: true, names: false, speed: 1, wait: true, hands: true, sheet: false, holdRepeats: true, holdLong: true, chords: true, v: 2, instrument: 'piano', frets: 20, guitarFrets: 22, guitarShift: 0, lowString: 'bottom', mic: '', listen: false, midiShift: 0, midiStrings: null, practice: 'both', input: 'all', last: null }, (() => {
   try {
    const saved = JSON.parse(localStorage.getItem('piano-practice')) || {};
     if (!('holdLong' in saved)) delete saved.holdRepeats;          // its default changed to on
@@ -2307,7 +2307,7 @@ function loadSong(s, name) {
   const other = tabInstrument(s); if (other) setInstrument(other);
   song = s; octave = 0; const own = Core.bassPart(s.parts), lead = Core.guitarPart(s.parts); s.bassId = own && own.id; s.guitarId = lead && lead.id; $('octave').value = '0';
   pause();
-  songId = null; showName(name);
+  songId = null; showName(name); cfg.last = null;
   hideNotice();
   rebuild(false);
   resetScore();
@@ -2370,6 +2370,23 @@ function fingerprint(data) {
   let a = 0x811c9dc5, b = 5381;
   for (const v of new Uint8Array(data)) { a = Math.imul(a ^ v, 0x01000193); b = Math.imul(b, 33) + v | 0; }
   return [data.byteLength, a >>> 0, b >>> 0].map(v => v.toString(36)).join('-');
+}
+/* What is open now, to open it again after a refresh. Exercises go by name, as their numbers change when more are added. */
+function remember(last) { cfg.last = last; save(); }
+async function reopen(last) {
+  const first = song, on = cfg.instrument;
+  if (last.drill) {
+    const i = Array.isArray(last.drill) ? EXERCISES.findIndex(ex => (ex.group || '') === last.drill[0] && ex[0] === last.drill[1]) : -1;
+    if (i >= 0) demo('x' + i); else if (['scale', 'ode'].includes(last.drill)) demo(last.drill);
+  } else {
+    remember(last); showName(last.name);                           // reading it takes a moment
+    let x, parsed;
+    try { x = await songStore('readonly', st => st.get(last.song)); if (x) parsed = await readScore(x.data); } catch (e) { console.warn('Could not reopen the last song', e); }
+    if (song !== first) return;                                    // something else was opened meanwhile
+    if (!parsed) { demo('ode'); document.title = siteTitle; return; }
+    loadSong(parsed, x.name); songId = x.id; remember({ song: x.id, name: x.name });
+  }
+  if (cfg.instrument !== on) setInstrument(on);                    // the player had changed it after opening this
 }
 async function readSongs() {
   try { songs = await songStore('readonly', st => st.getAll()); } catch { songs = []; }
@@ -2455,7 +2472,7 @@ async function openFiles(files) {
     catch (e) { bad.push([file.name, e.message]); continue; }
     const show = first; first = false;
     if (show) loadSong(parsed, file.name.replace(/\.[^.]+$/, ''));  // at once; saving may take a moment
-    try { const kept = await keepSong(file, data, show); if (show && song === parsed) { songId = kept.id; showName(kept.name); } } catch { unsaved = true; }
+    try { const kept = await keepSong(file, data, show); if (show && song === parsed) { songId = kept.id; showName(kept.name); remember({ song: kept.id, name: kept.name }); } } catch { unsaved = true; }
   }
   if (bad.length) notice(bad.length === 1 ? `Couldn't open ${bad[0][0]}. ${bad[0][1]} Try another file.` : `Couldn't open ${bad.length} files: ${bad.map(b => b[0]).join(', ')}.`);
   else if (unsaved && $('notice').hidden) notice("This browser didn't let the page save the song, so it won't be in My songs next time.");
@@ -2466,7 +2483,7 @@ const openFile = file => file && openFiles([file]);
 async function openSong(x) {
   try { loadSong(await readScore(x.data), x.name); }
   catch (e) { return notice(`Couldn't open ${x.name}. ${e.message}`); }
-  songId = x.id; showSongs(false);
+  songId = x.id; showSongs(false); remember({ song: x.id, name: x.name });
   x.opened = Date.now();
   try { await putSong(x); } catch {}
 }
@@ -2499,7 +2516,7 @@ function listSongs() {
       const end = (ok, back) => {
         if (over) return; over = true;
         const name = box.value.trim();
-        if (ok && name && name !== x.name) { x.name = name; label(); saveSong(x); stars.setAttribute('aria-label', `Stars for ${name}`); if (x.id === songId) showName(name); }
+        if (ok && name && name !== x.name) { x.name = name; label(); saveSong(x); stars.setAttribute('aria-label', `Stars for ${name}`); if (x.id === songId) { showName(name); remember({ song: x.id, name }); } }
         form.replaceWith(pick); if (back) pick.focus();
       };
       form.onsubmit = e => { e.preventDefault(); end(true, true); };
@@ -2843,7 +2860,7 @@ function demo(kind) {
   for (let b = 0; b < beats; b += bar) measures.push({ t: b * beat, b, len: bar, num: bar, den: 4, sf: 0, sure: true });
   const jam = ex && ex.jam;
   loadSong({ bars: measures.map(m => m.t), measures, named, jam, scale: !!(ex && ex.box), length: beats * beat, parts: ['R', 'L'].filter(h => parts[h].length).map(h => ({ id: h, name: jazz && ex.group === 'bass' ? (h === 'R' ? 'Band: chords' : 'Bass') : ex && ex.tab ? 'Guitar' : jam ? (h === 'R' ? 'Band: chords' : 'Band: bass') : h === 'R' ? 'Right hand' : 'Left hand', ch: 0, role: jam ? 'backing' : h, notes: parts[h], ...(ex && ex.tab ? { tuning: standard() } : {}) })) }, ex ? ex[0] : kind === 'scale' ? 'C major scale' : 'Ode to Joy');
-  song.drill = kind;
+  song.drill = kind; remember({ drill: ex ? [ex.group || '', ex[0]] : kind, name: $('song').textContent });
   if (ex && $('notice').hidden) {
     const next = nextDrill(kind);
     notice(ex[1], next && { label: `Next: ${next.name}`, run: () => demo(next.kind) });
@@ -4577,10 +4594,10 @@ $('handSize').value = String(cfg.handSize); $('skin').value = cfg.skin; $('handS
 $('names').checked = cfg.names; $('holdRepeats').checked = cfg.holdRepeats; $('holdLong').checked = cfg.holdLong; $('chords').checked = cfg.chords; $('practice').value = cfg.practice;
 syncKeys(); syncToggles(); syncInstrument(); refreshInputs();
 readSongs();
-if (cfg.listen && fretted()) listen();
-const siteTitle = document.title;
+const siteTitle = document.title, lastOpen = cfg.last;
 demo('ode');
 document.title = siteTitle;                    // until the visitor picks a song, say what the page is
+(async () => { if (lastOpen && lastOpen.drill !== 'ode') await reopen(lastOpen); if (cfg.listen && fretted() && !ear) listen(); })();
 if (navigator.permissions && navigator.requestMIDIAccess) navigator.permissions.query({ name: 'midi' }).then(p => { if (p.state === 'granted') connect(); }).catch(() => {});
 requestAnimationFrame(t => { last = t; frame(t); });
 </script>
