@@ -2899,18 +2899,18 @@ function update(dt) {
 const heldByPiano = new Set();
 function noteOn(pitch, vel, fromMidi, quiet = false, late = 0) {           // quiet: the player's own instrument is already sounding
   if (detecting && fromMidi) { detectKey(pitch); return; }
-  let result = 'plain', written = null;                              // written: the note of the song this plays
+  let result = 'plain', written = null, spot = null;                              // written: the note of the song this plays
   if (fromMidi) heldByPiano.add(pitch); else heldByPiano.delete(pitch);
   const regained = playing && cfg.wait ? lost().filter(n => n.pitch === pitch) : [];
   if (song.jam) { const c = chordNow(); if (playing && c && c.tones.has(pitch % 12)) result = 'good'; }
-  else if (regained.length) { for (const n of regained) n.up = 0; result = 'good'; }
+  else if (regained.length) { for (const n of regained) n.up = 0; result = 'good'; spot = regained[0]; }
   else if (playing && cfg.wait) {
     const step = steps[stepIdx];
     if (step && step.t - Math.max(time, catchUp) < 0.6) {
       const match = step.notes.filter(n => n.pitch === pitch);
       const fresh = match.some(n => !n.hit);
       if (match.length) {
-        result = 'good'; written = match[0];
+        result = 'good'; written = spot = match[0];
         if (fresh) { good++; for (const n of match) { n.hit = true; n.hitAt = performance.now(); if (fromMidi) keepHolding(n); } }   // a mouse cannot hold several keys
         if (step.notes.every(n => n.hit)) { catchUp = Math.max(catchUp, step.t); stepIdx++; waiting = false; }
       } else { result = 'bad'; wrong++; }
@@ -2922,9 +2922,10 @@ function noteOn(pitch, vel, fromMidi, quiet = false, late = 0) {           // qu
       if (s.t > now + 0.3) break;
       for (const n of s.notes) if (n.pitch === pitch && !n.played && (!best || Math.abs(n.t - now) < Math.abs(best.t - now))) best = n;
     }
-    if (best) { best.played = true; result = 'good'; good++; } else { result = 'bad'; wrong++; }
+    if (best) { best.played = true; result = 'good'; good++; spot = best; } else { result = 'bad'; wrong++; }
   }
   held.set(pitch, result);
+  if (spot && spot.string !== undefined) asWritten.set(pitch, spot); else asWritten.delete(pitch);
   if (result === 'bad' && fromMidi && fretted()) offerOctave(pitch); else octaveOff = 0;
   if (cfg.mySound && !quiet) {
     const old = myVoices.get(pitch);
@@ -2934,7 +2935,7 @@ function noteOn(pitch, vel, fromMidi, quiet = false, late = 0) {           // qu
   }
 }
 function noteOff(pitch) {
-  held.delete(pitch);
+  held.delete(pitch); asWritten.delete(pitch);
   const v = myVoices.get(pitch);
   if (v) { v.stop(); myVoices.delete(pitch); }
 }
@@ -3950,9 +3951,10 @@ function drawFretHand(color, now) {
   }
 }
 /* Where a pitch the player sounds is shown: the written place, the clicked place, or else the nearest to the hand. */
-const clicked = new Map();
+const clicked = new Map(), asWritten = new Map();                  // asWritten: the song's own place for a note being played, also when it comes early or rings on
 function placeOf(pitch, now) {
   if (clicked.has(pitch)) return clicked.get(pitch);
+  if (asWritten.has(pitch)) return asWritten.get(pitch);
   const mine = now.find(n => n.pitch === pitch); if (mine) return mine;
   const e = handEvents.L.length ? eventAt('L') : null, pos = e ? e.pos : 1;
   let best = null;
