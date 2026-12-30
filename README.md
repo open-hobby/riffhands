@@ -12,7 +12,7 @@ A piano, guitar and bass trainer in one web page. Open a MIDI, MusicXML or Guita
 - After a refresh, the song or exercise you had open is opened again
 - **Wait for me** stops the song until you play the right notes
 - Virtual hands with suggested fingering, on by default (**Show hands**, also in Settings), in full colour or as an outline
-- **Show sheet** shows the written music above the falling notes
+- **Show sheet** shows the written music below the keys (or at the top, in Settings), one row at a time like a page on a stand. A red line moves along the row (it can be hidden in Settings), the start of the next row is shown faded, and chord names stand above the notes
 - **Exercises** opens a searchable list. Type any words, such as `pentatonic`, `left hand` or `bass slides`; the exercises for your instrument come first
 - **Progress**: after each run you see accuracy, wrong and missed notes, timing, your last 20 tries and the bar to practise. A note within 0.1 s of the beat is on time. With *Wait for me* on, timing is measured from one note to the next. Results are kept in your browser, for exercises and your own songs
 - **Level**: a pie next to every song and exercise fills up with how much of it you played, accuracy, timing and speed. 100% means all of it, without mistakes, on the beat, at full speed, with *Wait for me* off
@@ -69,7 +69,8 @@ Three ways to play along:
 | Up / Down | Scroll forward / back (hold to keep going) |
 | Right / Left | Next / previous note |
 | Mouse wheel or drag, on the falling notes | Scroll up (forward) / down (back) |
-| Mouse wheel or drag, on the sheet | Scroll left / right |
+| Click or drag, on the sheet | Go to that note |
+| Mouse wheel, on the sheet | Move back / forward |
 
 To use it offline, download `index.html` and open it in Chrome or Edge. Put `guitar-pro.js` next to it if you want to open Guitar Pro files. Firefox-based browsers block MIDI for pages opened as a file.
 
