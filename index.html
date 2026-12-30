@@ -214,6 +214,9 @@ input[type=search], input[type=text] { font: inherit; color: inherit; background
 .songs form { flex: 1 1 200px; }
 .songs h3 { margin: 0; padding: 14px 8px 6px; font-size: 14px; color: var(--muted); } .songs > section:first-child h3 { padding-top: 2px; }
 #drillNote { margin: 0; }
+.level { flex: none; width: 48px; text-align: center; font-size: 12px; line-height: 1.2; color: var(--muted); font-variant-numeric: tabular-nums; cursor: pointer; }
+.level i { display: grid; place-items: center; width: 26px; height: 26px; margin: 0 auto 2px; border-radius: 50%; border: 2px solid #8a7350; background: conic-gradient(var(--right) calc(var(--p) * 1%), transparent 0); font: 700 14px/1 system-ui, sans-serif; color: #14110f; forced-color-adjust: none; }
+.level.none i { border-color: #5d5248; margin-bottom: 0; } #library { width: min(620px, calc(100vw - 16px)); } .songs li { padding: 3px 0; } .level.top i { border-color: var(--good); background: var(--good); }
 #drillList ul { list-style: none; margin: 0; padding: 0; }
 .stars { display: inline-flex; border: 0; margin: 0; padding: 0; min-width: 0; border-radius: 7px; }
 .stars label { position: relative; padding: 6px 2px; font-size: 19px; line-height: 1; color: #5d5248; cursor: pointer; }
@@ -331,9 +334,9 @@ body.drop #stage::after { content: "Drop the song or tab here"; position: absolu
     <p class="hint" data-for="piano">When the same note comes twice in a row, you can keep the key down instead of pressing it again. If you let go, press it again.</p>
     <label class="row"><span>Long notes must be held down</span><input id="holdLong" type="checkbox"></label>
     <p class="hint">If you let go of a long note too early, the song waits until you press it again. The sustain pedal also counts as holding.</p>
-    <h2>Exercise progress</h2>
+    <h2>Your progress</h2>
     <p class="hint">Your results are kept in this browser only.</p>
-    <button id="clearProgress">Clear exercise progress</button>
+    <button id="clearProgress">Clear all progress</button>
     <h2>Hands</h2>
     <label class="row"><span>Hand size</span><select id="handSize"><option value="0.88">Small</option><option value="1">Medium</option><option value="1.12">Large</option></select></label>
     <p class="hint">Changes how far the suggested fingering will stretch.</p>
@@ -364,7 +367,7 @@ body.drop #stage::after { content: "Drop the song or tab here"; position: absolu
     <li>Practise both hands or one at a time, at 25% to 180% speed.</li>
     <li>Teach two-hand coordination, the 12-bar blues, walking bass, the blues scale and jazz 2-5-1 chords, step by step.</li>
     <li>Train your fingers with the first 20 Hanon exercises from The Virtuoso Pianist, with the original fingering.</li>
-    <li>Show how each exercise went: accuracy, wrong and missed notes, and how close you were to the beat (within 0.1 s counts as on time). <b>Exercises</b> lists your best results.</li>
+    <li>Show how each exercise went: accuracy, wrong and missed notes, and how close you were to the beat (within 0.1 s counts as on time). A pie next to every song and exercise shows your level.</li>
     <li>Play a backing band to jam and improvise with, marking the notes that fit.</li>
     <li>Turn into a guitar trainer: chords, strumming, slides, hammer-ons, pull-offs and bends, shown by the fretting hand. It can listen to a real guitar: single notes and whole chords.</li>
     <li>Turn into a bass guitar trainer with a four-string fretboard, fretting hand and tab. It can listen to a real bass.</li>
@@ -381,6 +384,8 @@ body.drop #stage::after { content: "Drop the song or tab here"; position: absolu
     <li>A rising curve: bend the string, <b>½</b> for one fret higher and <b>full</b> for two. A wavy line: vibrato.</li>
     <li><b>PM</b>: mute with the picking hand. <b>◇</b>: harmonic. <b>T</b>: tap.</li>
   </ul>
+  <h3>What the level means</h3>
+  <p>The pie in <b>Exercises</b> and <b>My songs</b> fills up as you play. It combines how much of the piece you played, how many notes were right, how many were on time, and your speed. The best of your last three complete runs counts. For 100%, play all of it without mistakes, on the beat, at full speed and with <b>Wait for me</b> off. A tick marks a level of 90% or more.</p>
   <h3>Mouse and keyboard</h3>
   <p>Space plays or pauses. Up and Down scroll through the song, Left and Right go note by note. You can also scroll or drag the falling notes and the sheet music with the mouse.</p>
   <h3>Questions</h3>
@@ -2077,7 +2082,7 @@ const save = () => { try { localStorage.setItem('piano-practice', JSON.stringify
 let song = null, octave = 0;
 let notes = [], steps = [], handEvents = { R: [], L: [] }, duration = 0;
 let time = 0, playing = false, waiting = false, speed = cfg.speed, stepIdx = 0, soundIdx = 0, catchUp = 0;
-let good = 0, wrong = 0, run = { bad: new Map(), slip: new Map(), times: [] }, detecting = null;
+let good = 0, wrong = 0, run = { key: '', seen: new Set(), bad: new Map(), slip: new Map(), times: [] }, detecting = null;
 let holding = [], pedal = false, chords = [];   // holding: long notes that must stay pressed
 const held = new Map();                    // pitch -> 'good' | 'bad' | 'plain'
 const high = () => cfg.low + cfg.count - 1;
@@ -2495,10 +2500,11 @@ function findSongs(text) {
     .sort((a, b) => b.stars - a.stars || Math.max(b.opened, b.added) - Math.max(a.opened, a.added));
 }
 function listSongs() {
+  keepBegun();
   const found = findSongs($('find').value), el = (tag, set, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; };
   $('songList').replaceChildren(...found.map(x => {
-    const li = el('li', {}), pick = el('button', { className: 'pick', onclick: () => openSong(x) }), tools = [];
-    const label = () => { pick.replaceChildren(x.name); if (x.file.replace(/\.[^.]+$/, '') !== x.name) pick.append(el('small', { textContent: x.file })); };
+    const li = el('li', {}), pick = el('button', { className: 'pick', onclick: () => openSong(x) }), state = stateOf('song/' + x.id);
+    const label = () => { pick.replaceChildren(x.name); if (x.file.replace(/\.[^.]+$/, '') !== x.name) pick.append(el('small', { textContent: x.file })); if (state.text) pick.append(el('small', { textContent: state.text })); };
     label();
     if (x.id === songId) pick.setAttribute('aria-current', 'true');
     const stars = el('fieldset', { className: 'stars' }), light = () => [...stars.children].forEach((l, i) => { l.classList.toggle('lit', i < x.stars); l.firstChild.checked = i + 1 === x.stars; });
@@ -2530,7 +2536,7 @@ function listSongs() {
       $('undoText').textContent = `Removed ${x.name}.`; $('undoRow').hidden = false;
     } });
     rename.setAttribute('aria-label', `Rename ${x.name}`); remove.setAttribute('aria-label', `Remove ${x.name}`);
-    li.append(pick, stars, rename, remove);
+    li.append(levelPie(state, pick), pick, stars, rename, remove);
     return li;
   }));
   $('songNote').textContent = !songs.length ? 'Songs you open are kept here, in this browser only.' : found.length ? '' : 'No song matches. Try fewer letters or another word.';
@@ -2793,17 +2799,18 @@ function findDrills(text) {
   }).filter(g => g.found.length).sort((a, b) => a.score - b.score);
 }
 function listDrills() {
+  keepBegun();
   const el = (tag, set, ...kids) => { const e = Object.assign(document.createElement(tag), set); e.append(...kids); return e; }, groups = findDrills($('findDrill').value);
   $('drillList').replaceChildren(...groups.map(g => el('section', {}, el('h3', { textContent: g.title }), el('ul', {}, ...g.found.map(x => {
     const pick = el('button', { className: 'pick', onclick: () => openDrill(x.kind) }, x.name);
     if (x.tip) pick.append(el('small', { textContent: x.tip }));
-    const tries = triesOf(x.kind), best = bestOf(tries);
-    if (best) pick.append(el('small', { textContent: `Best: ${best.right}% accuracy${best.on === null ? '' : `, ${best.on}% on time`}. Finished ${times(tries.length)}.` }));
+    const state = jams(x.kind) ? null : stateOf(drillBase(x.kind));
+    if (state && state.text) pick.append(el('small', { textContent: state.text }));
     if (song && song.drill === x.kind) pick.setAttribute('aria-current', 'true');
-    return el('li', {}, pick);
+    return el('li', {}, state ? levelPie(state, pick) : el('span', { className: 'level' }), pick);
   })))));
   $('drillList').scrollTop = 0;
-  const every = DRILLS.flatMap(d => d[2]), done = every.filter(x => triesOf(x.kind).length).length;
+  const every = DRILLS.flatMap(d => d[2]).filter(x => !jams(x.kind)), done = every.filter(x => stateOf(drillBase(x.kind)).runs).length;
   $('drillNote').textContent = groups.length ? (done ? `You have finished ${done} of ${every.length} exercises.` : '') : 'No exercise matches. Try fewer letters or another word.';
 }
 function openDrill(kind) { showDrills(false); demo(kind); }
@@ -2886,21 +2893,28 @@ function seek(t) {
   if (soundIdx < 0) soundIdx = notes.length;
   run.cold = run.missAt = stepIdx; run.waitAt = -1;
 }
-function resetScore() { good = 0; wrong = 0; run = newRun(); }
+function resetScore() { keepBegun(); good = 0; wrong = 0; run = newRun(); }
 /* ---------- how well it went ---------- */
 /* One time through the song. times: how early (-) or late (+) each right note came, in seconds. cold: the step at which
    playing (re)started, which the player can't be on time for when the song waits. jumped: some of it was skipped or repeated. */
-function newRun() { return { missed: 0, times: [], bad: new Map(), slip: new Map(), speed: 9, wait: false, jumped: false, cold: stepIdx, missAt: stepIdx, waitAt: -1, waitFrom: 0 }; }
+function newRun() { return { key: '', seen: new Set(), missed: 0, times: [], bad: new Map(), slip: new Map(), speed: 9, wait: false, jumped: false, cold: stepIdx, missAt: stepIdx, waitAt: -1, waitFrom: 0 }; }
 const ON_TIME = 0.1, PAST = 'riffhands-progress';
 const barAt = t => { let i = 0; while (i + 1 < song.measures.length && song.measures[i + 1].t <= t + 0.02) i++; return i; };
 const tick = (map, t) => { const b = barAt(t); map.set(b, (map.get(b) || 0) + 1); };
 function timed(off, t) { run.times.push(off); if (Math.abs(off) > ON_TIME) tick(run.slip, t); }
-function countRun() { run.speed = Math.min(run.speed, speed); run.wait = run.wait || cfg.wait; }
+function countRun() {
+  const key = pieceKey();
+  if (run.key && key !== run.key) { resetScore(); run.jumped = true; }   // another hand or instrument from here on
+  run.key = key; run.total = steps.length;
+  run.speed = Math.min(run.speed, speed); run.wait = run.wait || cfg.wait;
+}
 /* Without "Wait for me", a note nobody played within 0.3 s has been missed. */
 function countMissed(until) {
-  if (cfg.wait) { run.missAt = stepIdx; return; }
-  for (; run.missAt < steps.length && steps[run.missAt].t < until; run.missAt++)
+  if (cfg.wait) { for (; run.missAt < stepIdx; run.missAt++) run.seen.add(run.missAt); return; }
+  for (; run.missAt < steps.length && steps[run.missAt].t < until; run.missAt++) {
+    run.seen.add(run.missAt);
     for (const _ of new Set(steps[run.missAt].notes.filter(n => !n.played && !n.hit).map(n => n.pitch))) { run.missed++; tick(run.bad, steps[run.missAt].t); }
+  }
 }
 function sumUp() {
   const all = good + wrong + run.missed, s = run.times.slice().sort((a, b) => a - b), n = s.length;
@@ -2914,12 +2928,53 @@ function scoreText() {
 let past = {};
 try { past = JSON.parse(localStorage.getItem(PAST)) || {}; } catch {}
 /* Results are kept by name, so they survive when exercises are added. One hand alone is another exercise than both. */
-function pastKey(kind) {
-  const ex = kind[0] === 'x' && EXERCISES[+kind.slice(1)], g = ex ? ex.group || '' : '';
-  return [g, ex ? ex[0] : kind, ['guitar', 'bass'].includes(g) ? '' : fretted() ? cfg.instrument : cfg.practice === 'both' ? '' : cfg.practice].join('/');
-}
+const drillOf = kind => kind[0] === 'x' ? EXERCISES[+kind.slice(1)] : null, jams = kind => !!(drillOf(kind) || {}).jam;
+const drillBase = kind => { const ex = drillOf(kind); return ex ? (ex.group || '') + '/' + ex[0] : '/' + kind; };
+const HOW = { '': '', R: 'right hand', L: 'left hand', guitar: 'on guitar', bass: 'on bass' };
+function howNow(kind) { const ex = kind && drillOf(kind); return ex && ['guitar', 'bass'].includes(ex.group) ? '' : fretted() ? cfg.instrument : cfg.practice === 'both' ? '' : cfg.practice; }
+const pastKey = kind => drillBase(kind) + '/' + howNow(kind);
+/* The key for what is open now; empty for a song that could not be kept. */
+const pieceKey = () => song.drill ? pastKey(song.drill) : songId ? 'song/' + songId + '/' + howNow() : '';
 const triesOf = kind => past[pastKey(kind)] || [], bestOf = l => l.reduce((a, x) => !a || x.right > a.right || x.right === a.right && (x.on || 0) > (a.on || 0) ? x : a, null);
-const times = n => n === 1 ? 'once' : n + ' times';
+/* The part of a piece that was played before stopping, as { share, level, d }. Finishing it replaces this. */
+const BEGUN = 'riffhands-begun';
+let begun = {};
+try { begun = JSON.parse(localStorage.getItem(BEGUN)) || {}; } catch {}
+const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+/* 0 to 100: right notes, less for being off the beat, slowing down or having the song wait. */
+const runLevel = x => x.right * (x.on === null ? 1 : 0.6 + 0.004 * x.on) * (0.5 + 0.5 * Math.min(1, x.speed)) * (x.wait ? 0.85 : 1);
+function keepBegun() {
+  if (!run.key || run.kept || !(good + wrong)) return;
+  const share = Math.min(1, run.seen.size / Math.max(1, run.total)), r = sumUp(), level = runLevel({ ...r, speed: run.speed, wait: run.wait }) * share, old = begun[run.key];
+  if (!run.seen.size || old && old.level >= level && old.share >= share) return;
+  begun[run.key] = { share: Math.max(share, old ? old.share : 0), level: Math.max(level, old ? old.level : 0), d: Date.now() };
+  store(BEGUN, begun);
+}
+/* How far the player is with a piece: the hand or instrument it was last played with. */
+function stateOf(base) {
+  let at = null;
+  for (const how of Object.keys(HOW)) {
+    const list = past[base + '/' + how] || [], part = begun[base + '/' + how], d = Math.max(list.length ? list[list.length - 1].d : 0, part ? part.d : 0);
+    if (d && (!at || d > at.d)) at = { how, list, part, d };
+  }
+  if (!at) return { level: 0, runs: 0, text: '' };
+  const { list, part } = at, best = bestOf(list), level = Math.max(...list.slice(-3).map(runLevel), part ? part.level : 0);
+  const text = best ? `Best: ${best.right}% accuracy${best.on === null ? '' : `, ${best.on}% on time`}. Finished ${times(list.length)}` : `Played ${Math.max(1, Math.round(part.share * 100))}% of it so far`;
+  return { level: Math.round(level), runs: list.length, text: text + (HOW[at.how] ? `, ${HOW[at.how]}.` : '.') };
+}
+function levelPie({ level, text }, pick) {
+  const box = document.createElement('span'), pie = document.createElement('i'), top = level >= 90;
+  box.className = 'level' + (top ? ' top' : text ? '' : ' none');
+  pie.style.setProperty('--p', level); if (top) pie.textContent = '✓';
+  box.append(pie, text ? level + '%' : '');
+  box.setAttribute('role', 'img'); box.setAttribute('aria-label', text ? `Level ${level}%` : 'Not played yet');
+  box.title = text ? `Level ${level}%: how much you played, right notes, timing and speed together` : 'Not played yet';
+  box.onclick = () => pick.click();
+  return box;
+}
+addEventListener('pagehide', () => keepBegun());
+document.addEventListener('visibilitychange', () => { if (document.hidden) keepBegun(); });
+const times = n => n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times';
 function nextDrill(kind) {
   const ex = kind && kind[0] === 'x' && EXERCISES[+kind.slice(1)], i = ex ? EXERCISES.indexOf(ex) + 1 : 0;
   return ex && EXERCISES[i] && ['guitar', 'bass', 'hanon'].every(g => (EXERCISES[i].group === g) === (ex.group === g)) ? { name: EXERCISES[i][0], kind: 'x' + i } : null;
@@ -2928,7 +2983,8 @@ function showResult() {
   countMissed(Infinity);
   run.done = true;
   if (!(good + wrong) || song.jam) return;
-  const r = sumUp(), kind = song.drill, list = kind ? triesOf(kind) : [], best = bestOf(list), kept = kind && !run.jumped, ms = Math.round(Math.abs(r.mid) * 100) * 10;
+  const r = sumUp(), kind = song.drill, key = run.key, list = key && past[key] || [], best = bestOf(list), kept = key && !run.jumped, ms = Math.round(Math.abs(r.mid) * 100) * 10;
+  const say0 = [];
   $('resultTitle').textContent = 'Finished: ' + $('song').textContent;
   const fill = (id, big, small) => { const e = document.createElement('small'); e.textContent = small; $(id).replaceChildren(big, e); };
   fill('rRight', r.right + '%', `${good} right${run.missed ? `, ${run.missed} missed` : ''}`);
@@ -2936,16 +2992,17 @@ function showResult() {
   fill('rTime', r.on === null ? '–' : r.on + '%', r.on === null ? 'not measured' : ms < 30 ? 'right on the beat' : `usually ${ms / 1000} s ${r.mid < 0 ? 'early' : 'late'}`);
   if (kept) {
     list.push({ d: Date.now(), right: r.right, wrong, missed: run.missed, on: r.on, ms: Math.round(r.mid * 1000), speed: run.speed, wait: run.wait });
-    past[pastKey(kind)] = list.slice(-50);
-    try { localStorage.setItem(PAST, JSON.stringify(past)); } catch {}
-  }
-  const good1 = r.right >= 95 && r.on >= 80, say = [];
-  if (kind && !kept) say.push('Not added to your progress, because part of it was skipped or repeated.');
-  else if (kept && !best) say.push('First result for this exercise.');
+    past[key] = list.slice(-50); store(PAST, past);
+    delete begun[key]; store(BEGUN, begun); run.kept = true;
+  } else keepBegun();
+  if (key) say0.push(`Your level is ${stateOf(key.slice(0, key.lastIndexOf('/'))).level}%.`);
+  const good1 = r.right >= 95 && r.on >= 80, say = say0;
+  if (key && !kept) say.push('Not counted as a complete run, because part of it was skipped or repeated.');
+  else if (kept && !best) say.push('Your first complete run.');
   else if (kept) say.push(r.right > best.right ? `Your best yet. Before: ${best.right}%.` : r.right === best.right ? `Equals your best, ${best.right}%.` : `Your best is ${best.right}%.`);
   if (good1 && run.speed < 1) say.push('Ready for a higher speed.'); else if (good1 && run.wait) say.push('Now try it with Wait for me turned off.'); else if (r.right >= 90 && r.on !== null && r.on < 60) say.push('The notes are right. Now listen for a steady beat.'); else if (r.right < 80 && run.speed > 0.5) say.push('Try a slower speed.');
   $('rSay').textContent = say.join(' '); $('rSay').hidden = !say.length;
-  drawPast(kind ? triesOf(kind) : []);
+  drawPast(key && past[key] || []);
   const top = m => [...m].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0], hard = top(run.bad) || top(run.slip), next = nextDrill(kind);
   $('rHard').hidden = !hard || song.measures.length < 2;
   if (hard) { $('rHard').textContent = `Practise bar ${hard[0] + 1}, ${run.bad.size ? 'most mistakes' : 'least on time'}`; $('rHard').onclick = () => { seek(song.measures[hard[0]].t - 1e-4); play(); }; }
@@ -2970,8 +3027,8 @@ function drawPast(list) {
 $('closeResult').onclick = () => { $('result').hidden = true; };
 $('rAgain').onclick = () => { seek(startTime()); play(); };
 $('clearProgress').onclick = () => {
-  if (!Object.keys(past).length || !confirm('Clear the results of all exercises? This cannot be undone.')) return;
-  past = {}; try { localStorage.removeItem(PAST); } catch {}
+  if (!Object.keys(past).length && !Object.keys(begun).length && !run.key || !confirm('Clear the results of all songs and exercises? This cannot be undone.')) return;
+  past = {}; begun = {}; run.key = ''; resetScore(); try { localStorage.removeItem(PAST); localStorage.removeItem(BEGUN); } catch {}
   $('result').hidden = true;
 };
 function play() {
