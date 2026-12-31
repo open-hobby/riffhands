@@ -402,6 +402,7 @@ body.drop #stage::after { content: "Drop the song or tab here"; position: absolu
     <dt>Does it work for bass guitar?</dt><dd>Yes. Choose Bass guitar to get a four-string fretboard with string, fret and finger for every note, and tab. It can follow a real bass through the microphone or an audio interface, or a MIDI guitar.</dd>
     <dt>Can I use it without a piano?</dt><dd>Yes. Click the keys or frets on the screen, or just watch and listen. It also works offline if you download the page.</dd>
     <dt>Are my files uploaded?</dt><dd>No. Your files and sound from your microphone stay in your browser. Songs you open are kept there under My songs, with the names and stars you give them.</dd>
+    <dt>Are visits counted?</dt><dd>Yes, on the public site, with <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a>. It uses no cookies. It sees the visit, the page you came from, your browser, screen size and country. It never gets your songs, sound or results. Offline copies are not counted.</dd>
   </dl>
   <p><a href="https://github.com/open-hobby/riffhands">Source code on GitHub</a></p>
 </dialog>
@@ -4723,6 +4724,20 @@ document.title = siteTitle;                    // until the visitor picks a song
 (async () => { if (lastOpen && lastOpen.drill !== 'ode') await reopen(lastOpen); if (cfg.listen && fretted() && !ear) listen(); })();
 if (navigator.permissions && navigator.requestMIDIAccess) navigator.permissions.query({ name: 'midi' }).then(p => { if (p.state === 'granted') connect(); }).catch(() => {});
 requestAnimationFrame(t => { last = t; frame(t); });
+</script>
+<script>
+// Count visits to the public site only: not offline copies, local tests or forks.
+// Path and title are fixed, because the page title holds the name of the open song.
+if (location.hostname === 'open-hobby.github.io') {
+  window.goatcounter = { path: '/riffhands/', title: 'RiffHands' };
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://gc.zgo.at/count.v5.js';
+  s.integrity = 'sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ';
+  s.crossOrigin = 'anonymous';
+  s.dataset.goatcounter = 'https://riffhands.goatcounter.com/count';
+  document.body.append(s);
+}
 </script>
 </body>
 </html>

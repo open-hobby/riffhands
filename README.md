@@ -74,6 +74,8 @@ Three ways to play along:
 
 To use it offline, download `index.html` and open it in Chrome or Edge. Put `guitar-pro.js` next to it if you want to open Guitar Pro files. Firefox-based browsers block MIDI for pages opened as a file.
 
+Visits to the public site are counted with [GoatCounter](https://www.goatcounter.com), without cookies. It never gets songs, sound, results or the name of the open song. Offline copies and forks on another address are not counted.
+
 Sheet music is drawn by [VexFlow](https://github.com/0xfe/vexflow) (MIT licence, included in the page).
 
 Guitar Pro files are read by [alphaTab](https://github.com/CoderLine/alphaTab) 1.10.0 ([MPL 2.0](https://mozilla.org/MPL/2.0/)), in `guitar-pro.js`. The page loads it only when you open such a file.

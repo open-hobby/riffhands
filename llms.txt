@@ -4,7 +4,7 @@
 
 - App: https://open-hobby.github.io/riffhands/
 - Source code: https://github.com/open-hobby/riffhands
-- One HTML page that runs in the browser, also offline. Nothing is uploaded.
+- One HTML page that runs in the browser, also offline. Songs, sound and results are never uploaded. Visits to the public site are counted with GoatCounter, without cookies.
 
 ## What it does
 
