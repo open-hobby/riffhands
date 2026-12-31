@@ -74,7 +74,7 @@ Three ways to play along:
 
 To use it offline, download `index.html` and open it in Chrome or Edge. Put `guitar-pro.js` next to it if you want to open Guitar Pro files. Firefox-based browsers block MIDI for pages opened as a file.
 
-Visits to the public site are counted with [GoatCounter](https://www.goatcounter.com), without cookies. It never gets songs, sound, results or the name of the open song. Offline copies and forks on another address are not counted.
+Visits to the public site are counted with [GoatCounter](https://www.goatcounter.com), without cookies. It also counts which built-in exercises are played for 15 seconds or more. For people's own files it counts only that one was played and on which instrument, never the name or content. It never gets sound or results. Offline copies and forks on another address are not counted.
 
 Sheet music is drawn by [VexFlow](https://github.com/0xfe/vexflow) (MIT licence, included in the page).
 

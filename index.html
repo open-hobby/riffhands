@@ -402,7 +402,7 @@ body.drop #stage::after { content: "Drop the song or tab here"; position: absolu
     <dt>Does it work for bass guitar?</dt><dd>Yes. Choose Bass guitar to get a four-string fretboard with string, fret and finger for every note, and tab. It can follow a real bass through the microphone or an audio interface, or a MIDI guitar.</dd>
     <dt>Can I use it without a piano?</dt><dd>Yes. Click the keys or frets on the screen, or just watch and listen. It also works offline if you download the page.</dd>
     <dt>Are my files uploaded?</dt><dd>No. Your files and sound from your microphone stay in your browser. Songs you open are kept there under My songs, with the names and stars you give them.</dd>
-    <dt>Are visits counted?</dt><dd>Yes, on the public site, with <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a>. It uses no cookies. It sees the visit, the page you came from, your browser, screen size and country. It never gets your songs, sound or results. Offline copies are not counted.</dd>
+    <dt>Are visits counted?</dt><dd>Yes, on the public site, with <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a>. It uses no cookies. It sees the visit, the page you came from, your browser, screen size and country. It also sees which built-in exercises are played. For your own files it sees only that one was played, and on which instrument, never its name or content. It never gets your sound or results. Offline copies are not counted.</dd>
   </dl>
   <p><a href="https://github.com/open-hobby/riffhands">Source code on GitHub</a></p>
 </dialog>
@@ -3065,6 +3065,16 @@ function checkHolding(dt) {
 function keepHolding(n) { if (n.end - n.t >= LONG && !holding.includes(n)) { n.up = 0; holding.push(n); } }
 let glide = 0, drag = null;                // seconds still to scroll by wheel; a drag in progress
 let scrollDir = 0;                         // +1 while Up is held, -1 while Down is held
+/* Visitor statistics, public site only: what gets played for 15 s, or half of a shorter piece.
+   Exercises go by name. The visitor's own files are all just "own file": their names are private. */
+function countPlayed(by) {
+  if (song.counted || (song.played = (song.played || 0) + by) < Math.min(15, duration / 2)) return;
+  song.counted = true;
+  const gc = window.goatcounter, ex = song.drill && drillOf(song.drill);
+  if (!gc || !gc.count) return;
+  const path = ex ? `exercise/${ex.group || 'two hands'}/${ex[0]}` : song.drill === 'scale' ? 'exercise/C major scale' : song.drill ? 'song/Ode to Joy' : `own file/${cfg.instrument}`;
+  gc.count({ event: true, path, title: path });
+}
 function update(dt) {
   if (scrollDir) { seek(time + scrollDir * dt * 3); return; }
   if (glide) {                                                     // ease towards where the wheel is heading
@@ -3093,6 +3103,7 @@ function update(dt) {
       if (run.waitAt !== stepIdx) { run.waitAt = stepIdx; run.waitFrom = performance.now() - Math.max(0, time + dt * speed - step.t) / speed * 1000; }
     }
   }
+  countPlayed(next - time);
   time = next;
   while (soundIdx < notes.length && notes[soundIdx].t < time) {
     const n = notes[soundIdx++];
