@@ -120,7 +120,7 @@
      "name": "Are my files uploaded?",
      "acceptedAnswer": {
       "@type": "Answer",
-      "text": "No. Your files and sound from your microphone stay in your browser. Songs you open are kept there under My songs, with the names and stars you give them."
+      "text": "No. Your files and sound from your microphone stay in your browser. Songs you open are kept there under My songs, with the names and stars you give them. Only the title of a song you play is sent, for visitor statistics."
      }
     }
    ]
@@ -336,6 +336,11 @@ body.drop #stage::after { content: "Drop the song or tab here"; position: absolu
     <h2>Your progress</h2>
     <p class="hint">Your results are kept in this browser only.</p>
     <button id="clearProgress">Clear all progress</button>
+    <div id="statsBox">
+    <h2>Visitor statistics</h2>
+    <label class="row"><span>Count my visit and the titles I play</span><input id="stats" type="checkbox"></label>
+    <p class="hint">Shows the makers of RiffHands what people play. No cookies, no files and no sound.</p>
+    </div>
     <h2>Hands</h2>
     <label class="row"><span>Hand size</span><select id="handSize"><option value="0.88">Small</option><option value="1">Medium</option><option value="1.12">Large</option></select></label>
     <p class="hint">Changes how far the suggested fingering will stretch.</p>
@@ -401,8 +406,8 @@ body.drop #stage::after { content: "Drop the song or tab here"; position: absolu
     <dt>Does it work for guitar?</dt><dd>Yes. Choose Guitar to get a six-string fretboard with chords and the finger for every note. Tabs from Guitar Pro or MusicXML keep their strings and frets, and slides, hammer-ons, pull-offs, bends and vibrato are shown on the falling notes and by the moving fingers. It can listen to a real guitar through the microphone, follow a MIDI guitar, or you can click the frets.</dd>
     <dt>Does it work for bass guitar?</dt><dd>Yes. Choose Bass guitar to get a four-string fretboard with string, fret and finger for every note, and tab. It can follow a real bass through the microphone or an audio interface, or a MIDI guitar.</dd>
     <dt>Can I use it without a piano?</dt><dd>Yes. Click the keys or frets on the screen, or just watch and listen. It also works offline if you download the page.</dd>
-    <dt>Are my files uploaded?</dt><dd>No. Your files and sound from your microphone stay in your browser. Songs you open are kept there under My songs, with the names and stars you give them.</dd>
-    <dt>Are visits counted?</dt><dd>Yes, on the public site, with <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a>. It uses no cookies. It sees the visit, the page you came from, your browser, screen size and country. It also sees which built-in exercises are played. For your own files it sees only that one was played, and on which instrument, never its name or content. It never gets your sound or results. Offline copies are not counted.</dd>
+    <dt>Are my files uploaded?</dt><dd>No. Your files and sound from your microphone stay in your browser. Songs you open are kept there under My songs, with the names and stars you give them. Only the title of a song you play is sent, for visitor statistics.</dd>
+    <dt>Are visits counted?</dt><dd>Yes, on the public site, with <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a>. It uses no cookies. It sees the visit, the page you came from, your browser, screen size and country. It also sees which exercises and songs are played, and on which instrument. For your own files that is the title shown at the top of the page, so rename a song under My songs if its title is private. It never gets the file, your sound or your results. To turn it all off, open Settings and untick "Count my visit and the titles I play". Offline copies are not counted.</dd>
   </dl>
   <p><a href="https://github.com/open-hobby/riffhands">Source code on GitHub</a></p>
 </dialog>
@@ -2073,7 +2078,7 @@ const COLOR = { R: '#f2b13c', L: '#57c3d8', good: '#6fd08c', bad: '#ff6b5e' };
 const PRESETS = { 25: 48, 32: 41, 37: 48, 49: 36, 54: 36, 61: 36, 73: 28, 76: 28, 88: 21 };
 const { isBlack, noteName } = Core;
 
-const cfg = Object.assign({ count: 88, low: 21, handSize: 1, skin: 'medium', handStyle: 'full', volume: 0.7, mySound: true, names: false, speed: 1, wait: true, hands: true, sheet: false, holdRepeats: true, holdLong: true, chords: true, v: 2, instrument: 'piano', frets: 20, guitarFrets: 22, guitarShift: 0, lowString: 'bottom', mic: '', listen: false, midiShift: 0, midiStrings: null, practice: 'both', input: 'all', last: null, sheetAt: 'bottom', sheetLine: true }, (() => {
+const cfg = Object.assign({ count: 88, low: 21, handSize: 1, skin: 'medium', handStyle: 'full', volume: 0.7, mySound: true, names: false, speed: 1, wait: true, hands: true, sheet: false, holdRepeats: true, holdLong: true, chords: true, v: 2, instrument: 'piano', frets: 20, guitarFrets: 22, guitarShift: 0, lowString: 'bottom', mic: '', listen: false, midiShift: 0, midiStrings: null, practice: 'both', input: 'all', last: null, sheetAt: 'bottom', sheetLine: true, stats: true }, (() => {
   try {
    const saved = JSON.parse(localStorage.getItem('piano-practice')) || {};
     if (!('holdLong' in saved)) delete saved.holdRepeats;          // its default changed to on
@@ -2544,7 +2549,7 @@ function listSongs() {
     li.append(levelPie(state, pick), pick, stars, rename, remove);
     return li;
   }));
-  $('songNote').textContent = !songs.length ? 'Songs you open are kept here, in this browser only.' : found.length ? '' : 'No song matches. Try fewer letters or another word.';
+  $('songNote').textContent = !songs.length ? 'Songs you open are kept here, in this browser.' : found.length ? '' : 'No song matches. Try fewer letters or another word.';
 }
 async function saveSong(x) {
   try { await putSong(x); } catch { $('songNote').textContent = "The browser couldn't save this change."; }
@@ -3066,13 +3071,13 @@ function keepHolding(n) { if (n.end - n.t >= LONG && !holding.includes(n)) { n.u
 let glide = 0, drag = null;                // seconds still to scroll by wheel; a drag in progress
 let scrollDir = 0;                         // +1 while Up is held, -1 while Down is held
 /* Visitor statistics, public site only: what gets played for 15 s, or half of a shorter piece.
-   Exercises go by name. The visitor's own files are all just "own file": their names are private. */
+   Exercises go by name, the visitor's own files by the title shown on the page. Help says so; Settings turns it off. */
 function countPlayed(by) {
-  if (song.counted || (song.played = (song.played || 0) + by) < Math.min(15, duration / 2)) return;
+  if (!cfg.stats || song.counted || (song.played = (song.played || 0) + by) < Math.min(15, duration / 2)) return;
   song.counted = true;
   const gc = window.goatcounter, ex = song.drill && drillOf(song.drill);
   if (!gc || !gc.count) return;
-  const path = ex ? `exercise/${ex.group || 'two hands'}/${ex[0]}` : song.drill === 'scale' ? 'exercise/C major scale' : song.drill ? 'song/Ode to Joy' : `own file/${cfg.instrument}`;
+  const path = ex ? `exercise/${ex.group || 'two hands'}/${ex[0]}` : song.drill === 'scale' ? 'exercise/C major scale' : song.drill ? 'song/Ode to Joy' : `own file/${cfg.instrument}/${[...$('song').textContent.trim()].slice(0, 120).join('')}`;
   gc.count({ event: true, path, title: path });
 }
 function update(dt) {
@@ -3466,6 +3471,22 @@ const syncToggles = () => { for (const k of ['wait', 'hands', 'sheet']) $(k === 
 $('wait').onclick = () => { cfg.wait = !cfg.wait; save(); syncToggles(); seek(time); };
 $('hands').onclick = $('showHands').onchange = () => { cfg.hands = !cfg.hands; save(); syncToggles(); layout(); };
 const placeSheet = () => { document.body.classList.toggle('sheetTop', cfg.sheetAt === 'top'); $('sheetAt').value = cfg.sheetAt; $('sheetLine').checked = cfg.sheetLine; $('playhead').hidden = !cfg.sheetLine; };
+const onSite = location.hostname === 'open-hobby.github.io';      // only the public site counts visits
+$('statsBox').hidden = !onSite; $('stats').checked = cfg.stats;
+$('stats').onchange = e => { cfg.stats = e.target.checked; save(); countVisits(); };
+/* Path and title are fixed, because the page title changes with the open song; songs are counted when played. */
+function countVisits() {
+  if (!onSite || !cfg.stats || window.goatcounter) return;
+  window.goatcounter = { path: '/riffhands/', title: 'RiffHands' };
+  const s = document.createElement('script');
+  s.async = true;
+  s.src = 'https://gc.zgo.at/count.v5.js';
+  s.integrity = 'sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ';
+  s.crossOrigin = 'anonymous';
+  s.dataset.goatcounter = 'https://riffhands.goatcounter.com/count';
+  document.body.append(s);
+}
+countVisits();
 $('sheetLine').onchange = e => { cfg.sheetLine = e.target.checked; save(); placeSheet(); };
 $('sheetAt').onchange = e => { cfg.sheetAt = e.target.value; save(); placeSheet(); };
 placeSheet();
@@ -4735,20 +4756,6 @@ document.title = siteTitle;                    // until the visitor picks a song
 (async () => { if (lastOpen && lastOpen.drill !== 'ode') await reopen(lastOpen); if (cfg.listen && fretted() && !ear) listen(); })();
 if (navigator.permissions && navigator.requestMIDIAccess) navigator.permissions.query({ name: 'midi' }).then(p => { if (p.state === 'granted') connect(); }).catch(() => {});
 requestAnimationFrame(t => { last = t; frame(t); });
-</script>
-<script>
-// Count visits to the public site only: not offline copies, local tests or forks.
-// Path and title are fixed, because the page title holds the name of the open song.
-if (location.hostname === 'open-hobby.github.io') {
-  window.goatcounter = { path: '/riffhands/', title: 'RiffHands' };
-  const s = document.createElement('script');
-  s.async = true;
-  s.src = 'https://gc.zgo.at/count.v5.js';
-  s.integrity = 'sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ';
-  s.crossOrigin = 'anonymous';
-  s.dataset.goatcounter = 'https://riffhands.goatcounter.com/count';
-  document.body.append(s);
-}
 </script>
 </body>
 </html>

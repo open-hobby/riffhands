@@ -4,7 +4,7 @@
 
 - App: https://open-hobby.github.io/riffhands/
 - Source code: https://github.com/open-hobby/riffhands
-- One HTML page that runs in the browser, also offline. Songs, sound and results are never uploaded. Visits to the public site, and which built-in exercises are played, are counted with GoatCounter, without cookies or the names of people's own files.
+- One HTML page that runs in the browser, also offline. Song files, sound and results are never uploaded. Visits to the public site, and the titles of the exercises and songs played, are counted with GoatCounter, without cookies. This can be turned off in Settings.
 
 ## What it does
 
@@ -57,4 +57,4 @@ Yes. Click the keys or frets on the screen, or just watch and listen. It also wo
 
 ### Are my files uploaded?
 
-No. Your files and sound from your microphone stay in your browser. Songs you open are kept there under My songs, with the names and stars you give them.
+No. Your files and sound from your microphone stay in your browser. Songs you open are kept there under My songs, with the names and stars you give them. Only the title of a song you play is sent, for visitor statistics.
